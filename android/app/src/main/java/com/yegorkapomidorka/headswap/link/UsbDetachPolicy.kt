@@ -1,5 +1,5 @@
 // Ported from SadykovIV/headswap_desk (GPL-3.0), author Ildar Sadykov.
-package com.yegorkapomidorka.headswap.dex
+package com.yegorkapomidorka.headswap.link
 
 /** Absence must be observed successfully; an IO error or old broadcast alone is not a detach. */
 internal object UsbDetachPolicy {

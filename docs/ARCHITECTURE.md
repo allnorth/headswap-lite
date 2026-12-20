@@ -288,3 +288,7 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 
 Конкретные машины и прошлые разборы — база кейсов ГУ в памяти Claude (`memory/hu/INDEX.md`, вне репо: там данные
 пользователей).
+
+## Headswap Lite
+
+Подтверждение физического отключения USB находится в link/UsbDetachPolicy. Диапазон H.264 задаёт aa/VideoRangePrefs. Имя файла настроек headswap_dex и ключ video_range_mode сохранены для совместимости.

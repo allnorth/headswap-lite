@@ -62,9 +62,10 @@ import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioLoopback
 import com.yegorkapomidorka.headswap.dex.DesktopPick
+import com.yegorkapomidorka.headswap.aa.VideoRangePrefs
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.VdmHostRestart
-import com.yegorkapomidorka.headswap.dex.VideoRangeMode
+import com.yegorkapomidorka.headswap.aa.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.box.BoxFlasher
@@ -2039,12 +2040,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     private fun setVideoRangeMode(mode: VideoRangeMode) {
-        DexPrefs(ctx).videoRangeMode = mode
+        VideoRangePrefs(ctx).videoRangeMode = mode
         refreshVideoRange()
     }
 
     private fun refreshVideoRange() {
-        videoRangeSeg?.setSelected(DexPrefs(ctx).videoRangeMode.ordinal)
+        videoRangeSeg?.setSelected(VideoRangePrefs(ctx).videoRangeMode.ordinal)
     }
 
     private fun refreshDesktopFps() {

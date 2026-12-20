@@ -1,5 +1,5 @@
 // Ported from SadykovIV/headswap_desk (GPL-3.0), author Ildar Sadykov.
-package com.yegorkapomidorka.headswap.dex
+package com.yegorkapomidorka.headswap.link
 
 import org.junit.Assert.*
 import org.junit.Test

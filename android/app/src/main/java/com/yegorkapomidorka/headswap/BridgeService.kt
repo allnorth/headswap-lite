@@ -52,10 +52,11 @@ import com.yegorkapomidorka.headswap.dex.DesktopFailure
 import com.yegorkapomidorka.headswap.dex.DesktopKeys
 import com.yegorkapomidorka.headswap.dex.DesktopMusicPlayback
 import com.yegorkapomidorka.headswap.dex.DesktopRecoveryPolicy
+import com.yegorkapomidorka.headswap.aa.VideoRangePrefs
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.DexState
 import com.yegorkapomidorka.headswap.dex.PhoneAssistant
-import com.yegorkapomidorka.headswap.dex.UsbDetachPolicy
+import com.yegorkapomidorka.headswap.link.UsbDetachPolicy
 import com.yegorkapomidorka.headswap.link.CarTransport
 import com.yegorkapomidorka.headswap.link.DongleListener
 import com.yegorkapomidorka.headswap.link.LinkSetupException
@@ -1223,7 +1224,7 @@ class BridgeService : Service() {
             h.core.spliceMs = spliceMs
         }
         h.core.carVwId = aaPrefs.carPreset == CarPreset.VW_ID_UNYX
-        h.core.videoLimitedRange = DexPrefs(this).effectiveLimitedRange(aaPrefs.carPreset)
+        h.core.videoLimitedRange = VideoRangePrefs(this).effectiveLimitedRange(aaPrefs.carPreset)
         h.core.crvDesktopPacing = aaPrefs.carPreset?.settings?.crvDesktopPacing == true
         h.core.phoneAssistant = null   // режим AA: кнопка голоса идёт в AA
         DesktopKeys.voiceStatus = null
@@ -1320,7 +1321,7 @@ class BridgeService : Service() {
         val owner: BridgeHost = h
         // темп кадров CarLife, повтор статичных кадров и энкодер остаются как в основном видеоконвейере
         owner.core.transcodeEnabled = true
-        owner.core.videoLimitedRange = dexPrefs.effectiveLimitedRange(aaPrefs.carPreset)
+        owner.core.videoLimitedRange = VideoRangePrefs(this).effectiveLimitedRange(aaPrefs.carPreset)
         owner.core.crvDesktopPacing = aaPrefs.carPreset?.settings?.crvDesktopPacing == true
         owner.core.spliceMs = 0L
         owner.core.carVwId = aaPrefs.carPreset == CarPreset.VW_ID_UNYX
