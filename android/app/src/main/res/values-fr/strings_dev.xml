@@ -114,4 +114,9 @@
         <item quantity="many">%d anciens fichiers supprimés</item>
         <item quantity="other">%d anciens fichiers supprimés</item>
     </plurals>
+
+    <string name="dev_section_video_hold">Retard vidéo pendant la lecture d’une vidéo (expérimental)</string>
+    <string name="dev_video_hold_note">L’autoradio diffuse le son avec environ une seconde de retard. Pendant la lecture d’une appli à l’écran, l’image est retenue de cette valeur. Touchez l’écran et l’image revient en direct</string>
+    <string name="dev_video_hold_off">Désactivé</string>
+    <string name="dev_video_hold_ms">%1$d ms</string>
 </resources>

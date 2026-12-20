@@ -1939,7 +1939,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val hu = aa.lastHuLabel
         box.visibility = if (hu == null) View.GONE else View.VISIBLE
         if (hu == null) return
-        val huIso = "⁦$hu⁩"   // LTR-изоляция: в RTL не «720×1280»
+        val huIso = "\u2066$hu\u2069"   // LTR-изоляция: в RTL не «720×1280»
         val out = aa.videoGeometry.effective(aa.transcode)
         // «Свой лаунчер»: размер вне виртуального дисплея превращается в «как просит ГУ» (DesktopVideoSelection.forAaVideo)
         val desktopAuto = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP &&

@@ -110,12 +110,12 @@ object DesktopHomeLogic {
                 StageState.DONE to ACTIVE,
                 StageState.DONE to (if (i.wireless) CARLIFE_WIFI else CARLIFE),
                 StageState.DONE to UiText.raw(i.desktopName),
-                (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
+                (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("\u2066${i.videoRes}\u2069"), // LTR-изоляция: в RTL не «720×1280»
                 StageState.DONE to UiText.raw(if (!i.usbAudio) "Bluetooth" else if (i.wireless) "Wi-Fi" else "USB"),
             ),
             // без «Остановить»: Стоп гасит автоподключение до нового Bluetooth машины, в поездке это только случайный обрыв; Стоп есть в уведомлении
             emptyList(),
-        ).copy(videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "⁦${i.huRes}⁩") else null)
+        ).copy(videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "\u2066${i.huRes}\u2069") else null)
         // сервис уже поднят (кабель есть), рабочий стол ещё стартует: не просим кабель, который уже воткнут
         i.bridgeRunning -> state(
             DesktopPhase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_connecting),

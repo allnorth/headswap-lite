@@ -17,4 +17,8 @@
     <string name="wl_usb_to_air_title">تم فصل الكابل</string>
     <string name="wl_usb_to_air_text">السيارة قريبة عبر Bluetooth، جارٍ الاتصال لاسلكيًا.</string>
     <string name="wl_state_gave_up">لم تتصل السيارة خلال %1$d د</string>
+
+    <string name="dongle_state_waiting">بانتظار المحوّل على :%1$d</string>
+    <string name="dongle_state_connected">المحوّل موصول (%1$s)</string>
+    <string name="dongle_state_bind_failed">المنفذ %1$d مشغول، لا يمكن توصيل المحوّل</string>
 </resources>

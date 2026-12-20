@@ -17,4 +17,8 @@
     <string name="wl_usb_to_air_title">Câble débranché</string>
     <string name="wl_usb_to_air_text">La voiture est à proximité par Bluetooth, connexion sans fil en cours.</string>
     <string name="wl_state_gave_up">la voiture ne s\'est pas connectée en %1$d min</string>
+
+    <string name="dongle_state_waiting">en attente du dongle sur :%1$d</string>
+    <string name="dongle_state_connected">dongle connecté (%1$s)</string>
+    <string name="dongle_state_bind_failed">le port %1$d est occupé, le dongle ne peut pas se connecter</string>
 </resources>
