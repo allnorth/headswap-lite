@@ -941,6 +941,8 @@ class HeadUnit:
 
     def peer_gone(self, chan: int, why: str):
         """Мост закрыл (или порвал) сокет канала. После kill это ожидаемый ответ моста на потерю канала."""
+        if self.stop.is_set():  # Локальный shutdown тоже даёт EOF потокам чтения.
+            return
         if self.killed:
             if self.closed_others_after is None and self.kill_at is not None:
                 self.closed_others_after = time.monotonic() - self.kill_at
