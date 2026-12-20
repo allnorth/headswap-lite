@@ -76,3 +76,17 @@ git diff --check
 - В [первом запуске CI](https://github.com/allnorth/headswap-lite/actions/runs/50612114084) сборка использует чистое дерево без AA-ключей. Такая сборка проверяет компиляцию и упаковку. Для полноценной AA-сессии нужны разрешённые локальные ресурсы. Телефон, настоящий USB AOA, Wi-Fi в машине и выпуск APK в эту проверку не входят.
 - На чистом дереве e6d8275 обе задачи assemble прошли, а из 1455 JVM-тестов два упали (AaServerCheckTest.realProbeAgainstFakePhoneClosesWithByeBye и realProbeOnClosedPortIsRefusedWithDetail), 25 пропущены. AaSessionProbe перехватывал исключение о недоступных сертификатах. С временными сертификатами результат Python — 75 пройденных, 13 успешных подпроверок и один пропуск Windows OCR.
 - После подключения временных сертификатов JUnit XML показывает 1454 успешных теста из 1455 и один пропуск AliceAudioTest.live_dumps_from_phone (нет ALICE_DUMP_DIR). Проверены итоговые манифесты — BridgeService экспортирован в debug/smoke и закрыт в release. В releaseRuntimeClasspath присутствуют Kadb 2.1.5, spake2-java 1.1.1 и Bouncy Castle 1.86. В debug/smoke APK из чистого дерева нет PEM.
+
+## L0.1. Разобрать исходные ошибки lint до удаления функций
+
+На чистом дереве e6d8275 Android lint 9.4.1 сообщил о 141 ошибке, 268 предупреждениях и 4 подсказках. Android-код приложения и ресурсы при подготовке ветки не менялись. В 90259c7 на GitHub шаг сборки и JVM-тестов уже прошёл. В дальнейшем workflow показывает три отдельных результата — protocol, android и lint. Для проверки только сборки и JVM используйте `bash dev/scripts/check.sh build`, для полного результата оставьте `bash dev/scripts/check.sh`. Ошибки lint приводят к ненулевому коду возврата.
+
+| Правило | Ошибок | Где начать |
+|---|---:|---|
+| MissingTranslation | 110 | strings_settings.xml (101), strings_dev.xml (6), strings_wl_state.xml (3). Проверить локали и параметры форматирования. |
+| NewApi | 19 | VdmHostMain.kt (11), DesktopMusicPlayback.kt (4), ShellHostLink.kt (4). Проверить достижимость вызовов API 31/33 на minSdk 29. |
+| RestrictedApi | 6 | CarUiMapper.kt:237,252 и CarAppSession.kt:378. Проверить использование IconCompat.getBitmap. |
+| BidiSpoofing | 5 | DesktopHomeState.kt:113,118, HeadswapState.kt:133,145, SettingsScreen.kt:1942. Проверить управляющие символы и RTL-отображение. |
+| ReservedSystemPermission | 1 | AndroidManifest.xml:67, TEMPLATE_RENDERER. Прочитать ADR 0022 и проверить совместную установку smoke и release до изменения. |
+
+Сначала проверьте каждую группу на исходном SHA. Для сохраняемых функций заведите отдельные исправления. Для удаляемых фиксируйте, какие ошибки ушли с кодом, после каждого этапа. Не отключайте lint и не перезаписывайте исходную статистику. Если lint пока красный, продолжать удаление можно только после разбора и согласования исходных ошибок. К приёмке нужен успешный полный прогон.
