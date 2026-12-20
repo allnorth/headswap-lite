@@ -129,10 +129,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- статус установки обновления (PackageInstaller) -->
-        <receiver
-            android:name=".update.InstallReceiver"
-            android:exported="false" />
 
         <!-- microphone: только на время захвата микрофона телефона (fallback AA-микрофона); тип в runtime выбирает сервис -->
         <service

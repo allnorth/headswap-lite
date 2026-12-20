@@ -2,7 +2,6 @@
 <resources>
     <!-- ui/Actions.kt -->
     <string name="act_open_aa_failed">Can\'t open Android Auto settings: %1$s</string>
-    <string name="act_open">Open</string>
     <string name="act_cancel">Cancel</string>
 
     <!-- ui/LogShare.kt -->

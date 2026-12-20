@@ -37,7 +37,6 @@ import com.yegorkapomidorka.headswap.ui.StepId
 import com.yegorkapomidorka.headswap.ui.UiPrefs
 import com.yegorkapomidorka.headswap.ui.Upgrade30Notice
 import com.yegorkapomidorka.headswap.ui.UpgradeNotice
-import com.yegorkapomidorka.headswap.update.Updater
 
 /**
  * Единственная activity: хранит стек экранов (главный, настройки, для разработчиков, онбординг) и принимает команды intent
@@ -131,7 +130,6 @@ class MainActivity : Activity() {
         resumed = true
         current()?.onShow()
         handler.post(refresh)
-        Updater.maybeCheck(this)
         CarAutoStart.onOpen(this)
     }
 
@@ -288,7 +286,6 @@ class MainActivity : Activity() {
                     showOnboarding(rerun = true, startAt = step)
                 }
                 "checklist" -> { toHome(); showOnboarding(checklist = true) }
-                "update_check" -> Updater.check(this, manual = true)      // проверить релиз на GitHub сейчас, не дожидаясь интервала
                 "a11y_notice" -> UpgradeNotice.show(this)      // окно «Отказ от спецвозможностей» принудительно, флаг не трогает
                 "v30_notice" -> Upgrade30Notice.show(this)     // окно «Прямой проброс видео» (3.0) принудительно, флаг не трогает
                 "theme" -> {                                   // --es mode system|light|medium|dark

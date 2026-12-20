@@ -11,7 +11,6 @@ import com.yegorkapomidorka.headswap.ui.Actions
 import com.yegorkapomidorka.headswap.ui.LogShare
 import com.yegorkapomidorka.headswap.ui.Readiness
 import com.yegorkapomidorka.headswap.ui.SettingsSection
-import com.yegorkapomidorka.headswap.update.Updater
 
 /** Кнопки-действия под шагами диагноза (поле action в logdiag_rules.json) -> готовый код приложения. */
 object DiagActions {
@@ -26,7 +25,6 @@ object DiagActions {
         "hotspot" to R.string.diag_act_hotspot,
         "bluetooth" to R.string.diag_act_bluetooth,
         "onboarding" to R.string.diag_act_onboarding,
-        "update" to R.string.diag_act_update,
         "share_log" to R.string.diag_act_share_log,
     )
 
@@ -46,7 +44,6 @@ object DiagActions {
                 "hotspot" -> hotspot(host)
                 "bluetooth" -> Readiness.openBluetoothSettings(host)
                 "onboarding" -> host.showOnboarding(rerun = true)
-                "update" -> Updater.checkAndUpdate(host)
                 "share_log" -> LogShare.shareReport(host)
                 else -> AppLog.e("DIAG: неизвестное действие $action")
             }

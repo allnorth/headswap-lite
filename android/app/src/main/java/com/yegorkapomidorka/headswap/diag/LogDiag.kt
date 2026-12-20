@@ -449,7 +449,7 @@ object LogDiag {
                 if (myVer != null && fv != null && cmpVer(myVer, fv) >= 0) continue
                 // без шагов в правиле сам совет становится вторым шагом, иначе экран показал бы только «обновитесь»
                 if (steps.isEmpty()) steps = listOf(Step(advice, null))
-                steps = listOf(Step(if (en) "Update Headswap to $fixed or newer" else "Обновите Headswap до $fixed или новее", "update")) + steps
+                steps = listOf(Step(if (en) "Update Headswap to $fixed or newer" else "Обновите Headswap до $fixed или новее", null)) + steps
                 advice = (if (en) "Update Headswap to $fixed or newer (latest ${rules.latest}): this is fixed there. "
                 else "Обновите Headswap до $fixed или новее (последняя ${rules.latest}): там это исправлено. ") + advice
             }

@@ -20,7 +20,7 @@ import java.security.MessageDigest
 /**
  * Прошивальщик бокса smartBox: скачать .swu с GitHub, войти в Wi-Fi бокса, залить по протоколу панели ([BoxFlashProto]),
  * применить и дождаться возврата бокса. Состояние для экрана - поля [step], [progress], [boxName], [wrong]
- * (экран опрашивает их в tick, как [com.yegorkapomidorka.headswap.update.Updater]). Вся работа - в одной нити на запуск.
+ * (экран опрашивает их в tick). Вся работа - в одной нити на запуск.
  *
  * Сеть бокса держит свой запрос [Link]; HTTP идёт через `network.openConnection`, процесс к сети не привязываем.
  * Обрыв до submition безопасен: бокс ничего не применил.

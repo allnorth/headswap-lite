@@ -79,8 +79,6 @@ import com.yegorkapomidorka.headswap.link.car.WlStepState
 import com.yegorkapomidorka.headswap.link.car.WlTitle
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
 import com.yegorkapomidorka.headswap.link.wifi.HotspotDetect
-import com.yegorkapomidorka.headswap.update.UpdatePrefs
-import com.yegorkapomidorka.headswap.update.Updater
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -110,13 +108,11 @@ enum class SettingsSection(val key: String, val titleRes: Int, val iconRes: Int)
     EQ("eq", R.string.eq_title, R.drawable.ic_equalizer),
 
     /** Беспровод: только в сборке с BuildConfig.WIRELESS_BETA. */
-    WIRELESS("wireless", R.string.wl_title, R.drawable.ic_wifi),
-    UPDATES("updates", R.string.upd_title, R.drawable.ic_download);
+    WIRELESS("wireless", R.string.wl_title, R.drawable.ic_wifi);
 
     companion object {
-        /** Разделы этой сборки: без беты беспровода его нет ни в меню, ни по ключу; без обновлений - их раздела. */
         fun shown(): List<SettingsSection> = values().filter {
-            (it != WIRELESS || BuildConfig.WIRELESS_BETA) && (it != UPDATES || Updater.ENABLED)
+            (it != WIRELESS || BuildConfig.WIRELESS_BETA)
         }
 
         fun byKey(key: String?): SettingsSection? = shown().firstOrNull { it.key == key }
@@ -162,20 +158,6 @@ private fun Context.eqPresetName(p: EqPreset): String = getString(EQ_PRESETS.fir
 private fun Context.micMissing(aa: AaPrefs): Boolean =
     aa.micMode != MicMode.CAR && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
 
-/** Строка состояния обновлений и её цвет: одна и та же на главном экране и в разделе «Обновления». */
-private fun Context.updateStatus(): Pair<String, Int> {
-    val rel = Updater.available(this)
-    val err = Updater.error
-    return when {
-        Updater.step == Updater.Step.CHECKING -> getString(R.string.upd_status_checking) to R.color.on2
-        Updater.step == Updater.Step.DOWNLOADING -> getString(R.string.upd_status_downloading, rel?.version ?: "", Updater.progress) to R.color.on2
-        Updater.step == Updater.Step.INSTALLING -> getString(R.string.upd_status_installing) to R.color.on2
-        err != null -> err.get(this) to R.color.warn
-        rel != null -> getString(R.string.upd_status_available, rel.version) to R.color.acc
-        UpdatePrefs(this).lastCheck > 0 -> getString(R.string.upd_status_latest) to R.color.ok
-        else -> getString(R.string.upd_status_never) to R.color.on2
-    }
-}
 
 /** Главный экран настроек: разделы с текущими значениями, помощь, версия. */
 class SettingsScreen(host: MainActivity) : Screen(host) {
@@ -285,8 +267,6 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             set(SettingsSection.SOUND, listOfNotNull(if (aa.usbAudio) c.getString(R.string.set_usb_audio_title) else null, eq, mic).joinToString(" · "))
         }
 
-        val (upd, color) = c.updateStatus()
-        set(SettingsSection.UPDATES, upd, color)
 
         if (BuildConfig.WIRELESS_BETA) {
             val car = CarProfile(c)
@@ -384,7 +364,7 @@ class Segmented(val ctx: Context, private val labels: List<String>, sp: Float, v
     }
 }
 
-/** Один раздел настроек (язык и тема, видео, звук, ГУ, обновления). */
+/** Один раздел настроек (язык и тема, видео, звук, ГУ). */
 class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : Screen(host) {
     private val aa = AaPrefs(ctx)
     private val langRows = LinkedHashMap<String, RadioRow>()
@@ -425,8 +405,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var eqEntryRow: View? = null
     /** Карточка приложений для видео: пересобирается при каждом возврате на экран (после браузера и установщика). */
     private var appsHost: LinearLayout? = null
-    private var updStatus: TextView? = null
-    private var updButton: TextView? = null
     /** Корень раздела «По воздуху» (только у SettingsSection.WIRELESS) и то, что в нём нарисовано сейчас. */
     private var wlRoot: LinearLayout? = null
     private var wlShown: WlView? = null
@@ -470,7 +448,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             SettingsSection.VIDEO -> buildVideo()
             SettingsSection.SOUND -> buildSound()
             SettingsSection.EQ -> buildEq()
-            SettingsSection.UPDATES -> body.addView(updateCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
             SettingsSection.WIRELESS -> body.addView(wirelessCard(), lp(MATCH, WRAP).margins(ctx, 0, 8, 0, 0))
         }
         view = scaffold(ctx, ctx.getString(section.titleRes), { host.back() }, body)
@@ -482,7 +459,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshEq()
         refreshEqEntry()
         refreshApps()
-        refreshUpdate()
         refreshWireless()
         if (aaBox?.visibility == View.VISIBLE) maybeShowAppsWarning()
     }
@@ -495,7 +471,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     override fun tick() {
-        refreshUpdate()
         refreshWireless()
     }
 
@@ -2252,48 +2227,4 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             .show()
     }
 
-    // --- обновления ---
-
-    /** Переключатель проверки + строка состояния с кнопкой «Проверить и обновить» / «Обновить сейчас» (как карточка автозапуска). */
-    private fun updateCard(): View {
-        val c = ctx
-        val prefs = UpdatePrefs(c)
-        val card = c.vbox().apply { background = c.shape(c.clr(R.color.surf), 20) }
-        card.addView(
-            ToggleRow(c, c.getString(R.string.upd_check_title), c.getString(R.string.upd_check_sub), prefs.enabled, 72, false, 17f, 14f) {
-                prefs.enabled = it
-                if (it) Updater.maybeCheck(c)
-            }.view,
-            lp(MATCH, WRAP),
-        )
-        card.addView(c.divider())
-        val row = c.hbox(12).apply { pad(c, 16, 10, 12, 10); minimumHeight = c.dp(64) }
-        val status = c.text("", 14f, 400, c.clr(R.color.on2))
-        val button = c.text("", 15f, 600, c.clr(R.color.acc)).apply {
-            gravity = Gravity.CENTER
-            pad(c, 14, 0, 14, 0)
-            background = c.rippleBg(null, 20)
-            isClickable = true
-            setOnClickListener { Updater.checkAndUpdate(host) }
-        }
-        updStatus = status
-        updButton = button
-        row.addView(status, lp(0, WRAP, 1f))
-        row.addView(button, c.lpDp(WRAP, 44))
-        card.addView(row, lp(MATCH, WRAP))
-        refreshUpdate()
-        return card
-    }
-
-    private fun refreshUpdate() {
-        val status = updStatus ?: return
-        val button = updButton ?: return
-        val c = ctx
-        val (text, color) = c.updateStatus()
-        if (status.text.toString() != text) status.text = text
-        status.setTextColor(c.clr(color))
-        val label = c.getString(if (Updater.available(c) != null) R.string.upd_btn_update_now else R.string.upd_btn_check)
-        if (button.text.toString() != label) button.text = label
-        button.visibility = if (Updater.step != Updater.Step.IDLE) View.GONE else View.VISIBLE
-    }
 }

@@ -309,12 +309,6 @@ class DiagScreen(host: MainActivity) : Screen(host) {
             background = c.shape(c.clr(R.color.pric), 20)
             pad(c, 16, 12, 12, 12)
             addView(c.text(c.getString(R.string.diag_old_version), 14f, 500, c.clr(R.color.onpric)).apply { lineHeight = c.dp(20) }, lp(0, WRAP, 1f))
-            addView(
-                c.primaryButton(c.getString(R.string.diag_old_update), heightDp = 40, sp = 14f).apply {
-                    setOnClickListener { DiagActions.run(host, "update") }
-                },
-                LinearLayout.LayoutParams(WRAP, c.dp(40)),
-            )
         }
     }
 

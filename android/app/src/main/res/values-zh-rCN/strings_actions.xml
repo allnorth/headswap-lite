@@ -2,7 +2,6 @@
 <resources>
     <!-- ui/Actions.kt -->
     <string name="act_open_aa_failed">无法打开 Android Auto 设置：%1$s</string>
-    <string name="act_open">打开</string>
     <string name="act_cancel">取消</string>
 
     <!-- ui/LogShare.kt -->
