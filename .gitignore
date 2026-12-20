@@ -41,3 +41,6 @@ desktop.ini
 /research/
 # метки проверенных APK (verify-apk.ps1), по ним хук пускает деплой
 /.release/
+.local/
+/.venv-headswap/
+/android/app/src/main/assets/aa/
