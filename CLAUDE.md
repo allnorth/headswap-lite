@@ -4,7 +4,7 @@
 
 - `docs/ARCHITECTURE.md` — карта приложения: пакеты, поток данных, флаги ГУ, инварианты, «симптом → куда смотреть».
   Читать перед разведкой по коду: часто она её заменяет.
-- Стенд без машины (окно ГУ на ПК + smoke на телефоне): `pc-headunit\stand.ps1`, скилл `.claude/skills/stand`.
+- Стенд без машины (окно ГУ на ПК + smoke на телефоне): `pc-headunit/stand.sh`, скилл `.claude/skills/stand`.
   «Открой стенд» = живое окно на рабочем столе, не эмулятор без окна.
 - `docs/adr/` — почему сделано так. Перед тем как менять подход (проброс/перекодирование, heartbeat, нарезка, сервер 5277),
   прочитать ADR по теме.
@@ -47,7 +47,7 @@
 ## Release
 
 ### Release checklist
-- Обязательные файлы APK (сертификаты AA `aa/hur/` и `aa/jvc/`, не `assets/hur/`) перечислены в `release/required_assets.txt`. Их проверяет блокирующий `verify-apk.ps1` из скилла headswap-release; новый обязательный файл — строка в этом списке.
+- Перед выпуском сверьте обязательные файлы APK с `release/required_assets.txt`. Список содержит пути от assets/. Не выгружайте ключи.
 - Before creating a GitHub release, run `gh release list` and check for drafts. If the release exists, publish it rather than create a new one.
 
 ## Working conventions

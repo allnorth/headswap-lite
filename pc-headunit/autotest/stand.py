@@ -1,8 +1,8 @@
 """Стенд для автотестов: эмулятор ГУ CarLife в этом процессе + мост Headswap на телефоне по USB.
 
-Стенд тот же, что у stand.ps1, только без окна: кадры декодирует ffmpeg в numpy (размер видео 1:1, координаты касаний =
+Стенд тот же, что у stand.sh, только без окна: кадры декодирует ffmpeg в numpy (размер видео 1:1, координаты касаний =
 пиксели кадра), а касания и кнопки шлёт тест. Подготовку телефона (сборка smoke, установка,
-adb reverse) делает stand.ps1 -PrepareOnly, чтобы она жила в одном месте.
+adb reverse) делает stand.sh --prepare-only, чтобы она жила в одном месте.
 
     with Stand(out) as s:
         s.tap_text("Настройки")
@@ -13,7 +13,6 @@ adb reverse) делает stand.ps1 -PrepareOnly, чтобы она жила в 
 from __future__ import annotations
 
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -31,7 +30,7 @@ import carlife_hu as H          # noqa: E402
 import carlife_view as V        # noqa: E402
 
 from . import compare as C      # noqa: E402
-from .ocr import Rect, WinOcr, Word, find_in, lines_text, truncated   # noqa: E402
+from .ocr import Rect, TesseractOcr, Word, find_in, lines_text, truncated   # noqa: E402
 from .strings import Strings    # noqa: E402
 
 PKG = "com.yegorkapomidorka.headswap.smoke"
@@ -63,7 +62,7 @@ class Stand:
         self.hu: H.HeadUnit | None = None
         self.pipe: V.ViewPipeline | None = None
         self.worker: threading.Thread | None = None
-        self.ocrengine: WinOcr | None = None
+        self.ocrengine: TesseractOcr | None = None
         self.step = 0
         self.created: list[str] = []        # эталоны, созданные в этом прогоне (тест с ними не считается пройденным)
         self.alog = None
@@ -89,7 +88,7 @@ class Stand:
         self.alog = open(self.out / "actions.log", "a", encoding="utf-8")
         ffmpeg = V.find_ffmpeg()
         if not ffmpeg:
-            raise StandError("нет ffmpeg в PATH (winget install Gyan.FFmpeg)")
+            raise StandError("нет ffmpeg в PATH (sudo apt install ffmpeg)")
         self.ocr                            # нет языка OCR - падаем до подготовки телефона
         installed = "package:" in self._adb_out("shell", "pm", "path", PKG)
         if not installed:
@@ -151,16 +150,14 @@ class Stand:
             self.hu.finish("error")
 
     def _prepare(self):
-        ps = shutil.which("pwsh") or shutil.which("powershell")
-        cmd = [ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PC_HU / "stand.ps1"), "-PrepareOnly",
-               "-Out", str(self.out)]
-        self.act("stand.ps1 -PrepareOnly")
+        cmd = ["bash", str(PC_HU / "stand.sh"), "--prepare-only", "--out", str(self.out)]
+        self.act("stand.sh --prepare-only")
         # вывод в файл, не в pipe: gradle-демон, которого запускает сборка, наследует дескриптор и живёт часами,
-        # а capture_output ждёт закрытия pipe - pytest висел после конца stand.ps1
+        # а capture_output ждёт закрытия pipe - pytest висел после конца stand.sh
         with open(self.out / "prepare.log", "wb") as log:
             r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         if r.returncode != 0:
-            raise StandError(f"stand.ps1 -PrepareOnly упал ({r.returncode}), см. {self.out / 'prepare.log'}")
+            raise StandError(f"stand.sh --prepare-only упал ({r.returncode}), см. {self.out / 'prepare.log'}")
 
     def stop(self):
         if self.hu:
@@ -394,9 +391,9 @@ class Stand:
     # ---- текст ----
 
     @property
-    def ocr(self) -> WinOcr:
+    def ocr(self) -> TesseractOcr:
         if self.ocrengine is None:
-            self.ocrengine = WinOcr(self.lang)
+            self.ocrengine = TesseractOcr(self.lang)
         return self.ocrengine
 
     # ---- RTL ----
@@ -417,8 +414,8 @@ class Stand:
 
     @property
     def fuzz(self) -> int:
-        """Сколько букв OCR может ошибиться в фразе: 0 со своим движком, 1 с запасным (французский английским)."""
-        return 0 if self.ocr.native else 1
+        """Сценарии используют модель OCR выбранного языка."""
+        return 0
 
     def words(self, frame: np.ndarray | None = None, region: Rect | None = None) -> list[Word]:
         return self.ocr.read(self.settle() if frame is None else frame, region)

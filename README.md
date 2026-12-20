@@ -2,6 +2,8 @@
 
 Ветка `lite/bridge` сохраняет проекцию Android Auto в CarLife по USB и Wi-Fi, управление, звук, видео, профили ГУ и эмулятор ПК. Desktop, встроенный ADB и обновление APK удалены. Для локальной проверки см. [состояние ветки](docs/LITE-STATUS.md), [план и стенд](docs/QWEN-LITE.md), [разрешения Android](docs/LITE-PERMISSIONS.md) и [локальные модели](docs/LOCAL-AI.md).
 
+Для Linux требуются Tesseract и пять языковых пакетов. [Установка и команды стенда](pc-headunit/autotest/README.md).
+
 Ниже находится исходное описание Headswap. Упоминания полной версии, готовых APK и поездок относятся к проекту авторов. Ветка Lite требует отдельной проверки на оборудовании.
 
 # Headswap — Android Auto on CarLife head units

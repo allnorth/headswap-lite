@@ -321,7 +321,7 @@ class Viewer:
             def turn(e):
                 up = getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4
                 self.key(knob["wheel_up" if up else "wheel_down"])
-            self.canvas.bind("<MouseWheel>", turn)   # Windows/macOS
+            self.canvas.bind("<MouseWheel>", turn)   # событие прокрутки Tk
             self.canvas.bind("<Button-4>", turn)     # X11
             self.canvas.bind("<Button-5>", turn)
             for ev, code in knob.items():

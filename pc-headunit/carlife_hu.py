@@ -327,7 +327,7 @@ class Speakers:
             if old:
                 old.close()
             if not self.outs:
-                # PortAudio запоминает устройство по умолчанию при старте: сменили его в Windows - перечитать
+                # PortAudio запоминает устройство по умолчанию при старте: сменили его в системе - перечитать
                 try:
                     self.sd._terminate()
                     self.sd._initialize()
@@ -1004,9 +1004,9 @@ class HeadUnit:
             if left <= 0:
                 return None
             try:
-                addr = self.recv_beacon(min(left, 0.5))     # короткие паузы: Ctrl+C проходит и на Windows
+                addr = self.recv_beacon(min(left, 0.5))     # короткие паузы: для обработки Ctrl+C
             except ConnectionResetError:
-                continue                                    # Windows: ICMP от чужой отправки, не ошибка
+                continue                                    # ICMP от чужой отправки, не ошибка
             if addr:
                 return addr
 
@@ -1397,7 +1397,7 @@ def run_view(hu: HeadUnit, scale: float | None) -> int:
     import carlife_view as V
     ffmpeg = V.find_ffmpeg()
     if not ffmpeg:
-        print("--view needs ffmpeg in PATH (winget install Gyan.FFmpeg)", file=sys.stderr)
+        print("--view needs ffmpeg in PATH (sudo apt install ffmpeg)", file=sys.stderr)
         return 2
     if not hu.tcp6:
         hu.listen()                                         # порт занят - узнаём сразу, до окна

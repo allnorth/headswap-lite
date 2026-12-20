@@ -1,15 +1,23 @@
 # Проверка видео AA через эмулятор CarLife
 
-Офлайн-проверка из корня проекта через `bash dev/scripts/check.sh protocol` не обращается к телефону. Она проверяет протокол, работу эмулятора и строки статуса AA на пяти языках. Windows OCR проверяется только на поддерживаемой системе.
+Офлайн-проверка из корня проекта через `bash dev/scripts/check.sh protocol` не обращается к телефону. Она проверяет протокол, работу эмулятора и строки статуса AA на пяти языках. Tesseract проверяется на кадре с кириллицей, дополнительно проверяется наличие всех пяти моделей.
+
+Для Ubuntu установите зависимости стенда и активируйте окружение проекта.
+
+```bash
+sudo apt-get install -y ffmpeg python3-tk fonts-dejavu-core tesseract-ocr tesseract-ocr-{eng,rus,fra,ara,chi-sim}
+bash dev/scripts/bootstrap.sh
+source .venv-headswap/bin/activate
+```
 
 ## Стенд с телефоном
 
-Запускать только с разрешения владельца тестового телефона. Нужны Windows, PowerShell, Python с зависимостями стенда, ffmpeg, OCR для выбранных языков, внешний adb и USB-отладка. На телефоне включите сервер головного устройства в Android Auto. Для реальной сессии используйте локально подготовленную сборку с ресурсами AA. Тестовые сертификаты из CI подходят только для loopback.
+Запускать только с разрешения владельца тестового телефона. Нужны Linux, Bash, Python с зависимостями стенда, ffmpeg, OCR для выбранных языков, внешний adb и USB-отладка. На телефоне включите сервер головного устройства в Android Auto. Для реальной сессии используйте локально подготовленную сборку с ресурсами AA. Тестовые сертификаты из CI подходят только для loopback.
 
-Из каталога pc-headunit на Windows выполните команды для выбранного профиля.
+Из каталога pc-headunit на Linux выполните команды для выбранного профиля.
 
-```powershell
-.\stand.ps1 -Build -PrepareOnly
+```bash
+./stand.sh --build --prepare-only
 python -m pytest autotest/scenarios -v --hu honda --lang ru
 python -m pytest autotest/scenarios -v --hu mazda --lang all
 ```

@@ -499,8 +499,8 @@ class Session:
 
         The head unit server accepts one connection and wedges after a dirty drop, so: send
         ByeByeRequest (unless the phone already ended it), wait for ByeByeResponse or EOF, half-close,
-        read until the phone closes its side (closing with unread data in the receive queue makes
-        Windows send RST), and only then close.
+        read until the phone closes its side (closing with unread data in the receive queue can
+        cause a TCP reset), and only then close.
         """
         self.log.info(f"shutting down: {self.stop_reason or 'end of run'}")
         try:

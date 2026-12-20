@@ -5,10 +5,11 @@
 
 ## Старт
 
-С Linux x86_64 нужны Git, Bash, ripgrep, JDK 17, Android SDK command-line tools в PATH, ANDROID_HOME, Python 3.12 с venv и FFmpeg с ffprobe, OpenSSL 3. На чистом компьютере выполните один раз
+С Linux x86_64 нужны Git, Bash, ripgrep, JDK 17, Android SDK command-line tools в PATH, ANDROID_HOME, Python 3.12 с venv и FFmpeg с ffprobe, OpenSSL 3. На чистой Ubuntu выполните один раз
 
 ```bash
-git clone --branch lite/devkit https://github.com/allnorth/headswap-lite.git
+sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr tesseract-ocr-{eng,rus,fra,ara,chi-sim}
+git clone --branch lite/bridge https://github.com/allnorth/headswap-lite.git
 cd headswap-lite
 git remote add upstream https://github.com/YegorkaPomidorka/headswap.git
 git remote set-url --push upstream DISABLED
@@ -73,9 +74,9 @@ git diff --check
 - 20 декабря 2026 года. В исходной папке отсутствовал .git. Оба main на GitHub указывали на `945027f9f28faf27c03461f850c59f811e18fa6d` (4.4.2, code 86). После привязки дерева Git показал отличия в .gitignore, android/gradle.properties и режиме исполнения gradlew, а также локальные файлы devkit. Локальные настройки Gradle не входят в опубликованную ветку.
 - До настройки SDK команда check.sh упала на лицензиях и отсутствии Android SDK Platform 37.0 и Build Tools 36.0.0. Установлены оба компонента, Gradle дополнительно установил Platform-Tools. Проверка :app:tasks --all показала assembleSmoke и testDebugUnitTest. Проект использует Gradle 9.8.0, AGP 9.4.1, JDK 17, minSdk 29 и targetSdk 37.
 - Первый запуск pc-headunit дал 46 успешных, 10 пропущенных, 1 упавший тест test_tcp6_kill_chan_bridge_does_not_close_others. Повтор с NumPy и OpenCV дал 57 успешных и 10 пропущенных. Отдельно tools дал 8 успешных тестов и 13 подпроверок.
-- Новый тест test_local_shutdown_after_kill_is_not_a_peer_disconnect воспроизвёл ошибку до исправления. В 4cd1b51 добавлен выход из peer_gone при уже остановленной сессии. После этого все 12 тестов TCP6 прошли. Общая команда protocol на e6d8275 дала 66 успешных, 10 пропущенных и 13 успешных подпроверок. Девять пропусков относятся к сертификатам PC-эмулятора, один к Windows OCR.
+- Новый тест test_local_shutdown_after_kill_is_not_a_peer_disconnect воспроизвёл ошибку до исправления. В 4cd1b51 добавлен выход из peer_gone при уже остановленной сессии. После этого все 12 тестов TCP6 прошли. Общая команда protocol на e6d8275 дала 66 успешных, 10 пропущенных и 13 успешных подпроверок. Девять пропусков относятся к сертификатам PC-эмулятора, один к OCR прежнего стенда.
 - В [первом запуске CI](https://github.com/allnorth/headswap-lite/actions/runs/50612114084) сборка использует чистое дерево без AA-ключей. Такая сборка проверяет компиляцию и упаковку. Для полноценной AA-сессии нужны разрешённые локальные ресурсы. Телефон, настоящий USB AOA, Wi-Fi в машине и выпуск APK в эту проверку не входят.
-- На чистом дереве e6d8275 обе задачи assemble прошли, а из 1455 JVM-тестов два упали (AaServerCheckTest.realProbeAgainstFakePhoneClosesWithByeBye и realProbeOnClosedPortIsRefusedWithDetail), 25 пропущены. AaSessionProbe перехватывал исключение о недоступных сертификатах. С временными сертификатами результат Python — 75 пройденных, 13 успешных подпроверок и один пропуск Windows OCR.
+- На чистом дереве e6d8275 обе задачи assemble прошли, а из 1455 JVM-тестов два упали (AaServerCheckTest.realProbeAgainstFakePhoneClosesWithByeBye и realProbeOnClosedPortIsRefusedWithDetail), 25 пропущены. AaSessionProbe перехватывал исключение о недоступных сертификатах. С временными сертификатами результат Python — 75 пройденных, 13 успешных подпроверок и один пропуск OCR прежнего стенда.
 - После подключения временных сертификатов JUnit XML показывает 1454 успешных теста из 1455 и один пропуск AliceAudioTest.live_dumps_from_phone (нет ALICE_DUMP_DIR). Проверены итоговые манифесты — BridgeService экспортирован в debug/smoke и закрыт в release. В releaseRuntimeClasspath присутствуют Kadb 2.1.5, spake2-java 1.1.1 и Bouncy Castle 1.86. В debug/smoke APK из чистого дерева нет PEM.
 
 ## L0.1. Разобрать исходные ошибки lint до удаления функций

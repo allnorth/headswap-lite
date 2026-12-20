@@ -31,7 +31,7 @@ def main(argv=None) -> int:
     p.add_argument("commands", nargs="*")
     p.add_argument("--hu", default="honda", choices=["honda", "mazda"])
     p.add_argument("--size", default="")
-    p.add_argument("--no-prepare", action="store_true", help="телефон уже подготовлен (stand.ps1 -PrepareOnly)")
+    p.add_argument("--no-prepare", action="store_true", help="телефон уже подготовлен (stand.sh --prepare-only)")
     p.add_argument("--update-refs", action="store_true")
     p.add_argument("--out", default="")
     p.add_argument("--echo", action="store_true", help="лог эмулятора в консоль")

@@ -4,7 +4,7 @@ plugins {
     id("com.android.application")
 }
 
-// Release key lives outside the project: %USERPROFILE%\.android-keys\headswap-release.properties
+// Release key lives outside the project in ~/.android-keys/headswap-release.properties
 val releaseProps = Properties().apply {
     val f = file("${System.getProperty("user.home")}/.android-keys/headswap-release.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -141,7 +141,6 @@ val syncAaCerts = tasks.register("syncAaCerts") {
         }
         val left = missing()
         if (left.isNotEmpty()) {
-            // по-английски: консоль Windows в cp1251/cp866 превращает кириллицу в кашу
             val msg = "AA head unit certs missing in $dst: ${left.joinToString()}. " +
                 "Put them there or point HEADSWAP_AA_CERTS / -Pheadswap.aaCertsDir to a directory with them"
             if (release) throw GradleException(msg) else logger.warn("syncAaCerts: $msg")

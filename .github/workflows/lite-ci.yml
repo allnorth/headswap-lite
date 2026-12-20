@@ -18,21 +18,15 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr tesseract-ocr-{eng,rus,fra,ara,chi-sim}
       - run: python -m pip install -r dev/requirements-test.txt
       - run: bash dev/scripts/check.sh protocol
         env:
           PYTHON: python
       - name: Collect hardware scenarios without connecting a phone
         run: python -m pytest --collect-only -q pc-headunit/autotest/scenarios
-      - name: Parse the Windows bench script without running it
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $errors = $null
-          $file = (Resolve-Path pc-headunit/stand.ps1).Path
-          [void][System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors)
-          if ($errors.Count) { throw ($errors -join [Environment]::NewLine) }
+      - name: Check Linux bench script syntax
+        run: bash -n pc-headunit/stand.sh
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

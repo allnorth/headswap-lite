@@ -23,7 +23,7 @@ class Diff:
 
 
 def load(path: Path) -> np.ndarray:
-    """PNG -> RGB. Через imdecode: cv2.imread не открывает пути с кириллицей на Windows."""
+    """PNG -> RGB, включая пути с кириллицей."""
     data = np.fromfile(str(path), np.uint8)
     bgr = cv2.imdecode(data, cv2.IMREAD_COLOR)
     if bgr is None:
