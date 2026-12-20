@@ -105,7 +105,7 @@ class AaTranscoder(
     @Synchronized
     fun start() {
         if (running) return
-            val c = MediaCodec.createEncoderByType(MIME)
+        val c = MediaCodec.createEncoderByType(MIME)
         encoderName = c.name
         var configured = false
         var lastErr: Exception? = null

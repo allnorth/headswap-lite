@@ -115,8 +115,4 @@
     <string name="dev_section_pause_heartbeat">Heartbeat عند إيقاف الفيديو مؤقتًا</string>
     <string name="dev_pause_heartbeat_note">عند الانتقال من شاشة Headswap إلى شاشة أخرى في السيارة، يُوقَف الفيديو مؤقتًا. بعض شاشات السيارات (VW وSkoda CNS3) تقطع USB بعد 5–9 ثوانٍ دون heartbeat متكرر. يفعّله الوضع التلقائي للشاشات المعروفة. يسري عند الإيقاف المؤقت التالي.</string>
 
-    <string name="dev_section_video_hold">تأخير الفيديو أثناء تشغيل مقطع (تجريبي)</string>
-    <string name="dev_video_hold_note">جهاز الشاشة يشغّل الصوت متأخرًا بنحو ثانية. وأثناء تشغيل أي تطبيق على الشاشة، تُحبس الصورة لهذه المدة. المس الشاشة فتعود إلى البث المباشر</string>
-    <string name="dev_video_hold_off">إيقاف</string>
-    <string name="dev_video_hold_ms">%1$d ms</string>
 </resources>

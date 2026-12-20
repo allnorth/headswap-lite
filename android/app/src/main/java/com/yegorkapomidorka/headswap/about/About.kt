@@ -15,7 +15,7 @@ data class OpenSource(
     val url: String,
     val asset: String,
 ) {
-    /** «Jetpack Compose, AndroidX 1.9.4» или просто название, если версия не нужна. */
+    /** «AndroidX Annotation 1.8.1» или просто название, если версия не нужна. */
     val title: String get() = if (version == null) name else "$name $version"
 }
 
@@ -33,15 +33,13 @@ object About {
     val licenses = listOf(
         OpenSource("Headswap", null, "Yegor, Ildar Sadykov", "GPL-3.0", "https://github.com/YegorkaPomidorka/headswap", GPL),
         OpenSource("headswap_desk", null, "Ildar Sadykov", "GPL-3.0", "https://github.com/SadykovIV/headswap_desk", GPL),
-        OpenSource("Jetpack Compose, AndroidX", "1.9.4", "The Android Open Source Project", "Apache-2.0",
+        OpenSource("AndroidX Annotation", "1.8.1", "The Android Open Source Project", "Apache-2.0",
             "https://developer.android.com/jetpack/androidx", APACHE),
-        OpenSource("kotlinx.coroutines, Kotlin", "1.11.0", "JetBrains", "Apache-2.0", "https://github.com/Kotlin/kotlinx.coroutines", APACHE),
-        OpenSource("JSpecify", "1.0.0", "JSpecify contributors", "Apache-2.0", "https://jspecify.dev", APACHE),
+        OpenSource("Kotlin stdlib", "2.4.20", "JetBrains", "Apache-2.0", "https://github.com/JetBrains/kotlin", APACHE),
+        OpenSource("JetBrains Annotations", "13.0", "JetBrains", "Apache-2.0", "https://github.com/JetBrains/java-annotations", APACHE),
         OpenSource("Golos Text", null, "The Golos Text Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/golos-text", "OFL-GolosText.txt"),
         OpenSource("JetBrains Mono", null, "The JetBrains Mono Project Authors", "SIL OFL 1.1", "https://github.com/JetBrains/JetBrainsMono",
             "OFL-JetBrainsMono.txt"),
-        OpenSource("Tilt Neon", null, "The Tilt Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/Tilt-Fonts", "OFL-TiltNeon.txt"),
-        OpenSource("Unbounded", null, "The Unbounded Project Authors", "SIL OFL 1.1", "https://github.com/googlefonts/unbounded", "OFL-Unbounded.txt"),
     )
 
     /** Полный текст лицензии из assets/licenses; не прочитался - пустая строка (экран покажет только ссылку на проект). */

@@ -100,12 +100,6 @@
     <string name="mock_loc_use_sub">يمكن للتطبيقات التي لديها هذا الإذن الوصول إلى موقعك.</string>
     <string name="mock_usb_question">هل تريد فتح Headswap للتعامل مع ملحق USB؟</string>
     <string name="mock_usb_default">استخدامه افتراضيًا لملحق USB هذا</string>
-    <string name="mock_dev_title">خيارات المطوّر</string>
-    <string name="mock_dev_wifi">تصحيح الأخطاء اللاسلكي</string>
-    <string name="mock_dev_pair">إقران الجهاز برمز الإقران</string>
-    <string name="mock_about_title">حول الهاتف</string>
-    <string name="mock_about_build">رقم الإصدار</string>
-    <string name="mock_about_build_sub">في Xiaomi: «OS version»</string>
     <string name="mock_cancel">إلغاء</string>
     <string name="mock_ok">حسنًا</string>
 

@@ -113,16 +113,6 @@
 
     <!-- Mode choice and the “Own launcher” path (OnboardingMode.dc.html) -->
 
-    <string-array name="step_devmode_list">
-        <item>Tap “Open settings”, “About phone” opens</item>
-        <item>Tap “Build number” 7 times until “You are now a developer” appears</item>
-        <item>If the phone asks, enter its PIN</item>
-    </string-array>
 
     <!-- Items and hint of the activation step; title, buttons and status come from PhoneActivationBlock -->
-    <string-array name="step_activate_list">
-        <item>Tap “Activate”, “Developer options” opens (on Xiaomi: Additional settings → Developer options)</item>
-        <item>Turn on “Wireless debugging” and tap “Pair device with pairing code”</item>
-        <item>Type the code shown into the Headswap notification</item>
-    </string-array>
 </resources>

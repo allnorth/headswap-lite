@@ -1508,7 +1508,7 @@ class AaBridgeAudioTest {
 
     @Test
     fun navChannelMixInAaProjectionBehavesLikeTts() {
-        core.navChannelProvider = { NavChannel.MIX }
+        core.navChannelProvider = { NavChannel.parse("MIX") }
         core.onCarlifeStart()
         core.onAudioStart(SPEECH)
         core.onAudioData(SPEECH, pcm(640), 1)

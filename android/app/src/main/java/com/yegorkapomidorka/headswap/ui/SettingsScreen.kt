@@ -1391,11 +1391,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun buildVideo() {
         val c = ctx
-            body.addView(c.sectionTitle(c.getString(R.string.set_mode)))
-            val seg = Segmented(c, listOf(c.getString(R.string.set_transcode_title), c.getString(R.string.set_direct_title)), 15f) { setTranscode(it == 0) }
-            transcodeSeg = seg
-            body.addView(seg.view, lp(MATCH, WRAP))
-            body.addView(modeDescription(), lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
+        body.addView(c.sectionTitle(c.getString(R.string.set_mode)))
+        val seg = Segmented(c, listOf(c.getString(R.string.set_transcode_title), c.getString(R.string.set_direct_title)), 15f) { setTranscode(it == 0) }
+        transcodeSeg = seg
+        body.addView(seg.view, lp(MATCH, WRAP))
+        body.addView(modeDescription(), lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
 
         body.addView(c.sectionTitle(c.getString(R.string.set_video_range_title)))
         val rangeSeg = Segmented(c, listOf(
@@ -1413,16 +1413,16 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         body.addView(resolutionField(), lp(MATCH, WRAP))
         resHuBox = c.vbox().also { body.addView(it, lp(MATCH, WRAP).margins(c, 0, 8, 0, 0)) }
         note(c.getString(R.string.set_apply_next))
-            body.addView(c.sectionTitle(c.getString(R.string.set_aa_density)))
-            body.addView(densityCard(), lp(MATCH, WRAP))
-            note(c.getString(R.string.set_aa_density_note))
-            body.addView(c.sectionTitle(c.getString(R.string.set_fps)))
-            val fps = FpsSetting.values().filter { it != FpsSetting.FPS60 }
-            val fSeg = Segmented(c, fps.map { c.getString(it.titleRes) }, 15f) { setFps(fps[it]) }
-            fpsSeg = fSeg
-            body.addView(fSeg.view, lp(MATCH, WRAP))
-            fpsNote = note("")
-            note(c.getString(R.string.set_fps_note))
+        body.addView(c.sectionTitle(c.getString(R.string.set_aa_density)))
+        body.addView(densityCard(), lp(MATCH, WRAP))
+        note(c.getString(R.string.set_aa_density_note))
+        body.addView(c.sectionTitle(c.getString(R.string.set_fps)))
+        val fps = FpsSetting.entries
+        val fSeg = Segmented(c, fps.map { c.getString(it.titleRes) }, 15f) { setFps(fps[it]) }
+        fpsSeg = fSeg
+        body.addView(fSeg.view, lp(MATCH, WRAP))
+        fpsNote = note("")
+        note(c.getString(R.string.set_fps_note))
 
         setTranscode(aa.transcode, save = false)
         refreshFps()
@@ -1772,7 +1772,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     /** В прямом пробросе частоту задаёт AA: переключатель затемнён и не нажимается, выбор в prefs остаётся. */
     private fun refreshFps() {
         val direct = !aa.transcode
-        fpsSeg?.setSelected(FpsSetting.values().filter { it != FpsSetting.FPS60 }.indexOf(aa.fpsSetting).coerceAtLeast(0))
+        fpsSeg?.setSelected(FpsSetting.entries.indexOf(aa.fpsSetting).coerceAtLeast(0))
         fpsSeg?.setEnabled(!direct)
         fpsNote?.text = ctx.getString(if (direct) R.string.set_fps_direct else aa.fpsSetting.subRes)
     }

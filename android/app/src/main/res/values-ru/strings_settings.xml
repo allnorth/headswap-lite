@@ -185,8 +185,6 @@
     <string name="navch_vr_sub">Музыка на паузе, пока говорит навигатор или голосовой ассистент</string>
     <string name="navch_tts">Приглушать музыку</string>
     <string name="navch_tts_sub">Музыка приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент</string>
-    <string name="navch_mix">Не приглушать музыку</string>
-    <string name="navch_mix_sub">Музыка не приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент. Навигатор не должен приглушать музыку сам: в Яндекс Навигаторе — «При оповещениях: ничего не менять», с Google Картами не работает</string>
 
     <!-- Прореживание тача (TouchDecimation) -->
     <string name="tdec_off">Выкл</string>
@@ -208,8 +206,6 @@
     <string name="fps_15_sub">Легче для слабых ГУ и канала</string>
     <string name="fps_30_title">30 кадров/с</string>
     <string name="fps_30_sub">Плавнее, но тяжелее</string>
-    <string name="fps_60_title">60 кадров/с</string>
-    <string name="fps_60_sub">Повышенная частота; нужна поддержка телефона и магнитолы</string>
 
     <!-- Беспровод (ветка B) -->
     <string name="wl_title">По воздуху</string>

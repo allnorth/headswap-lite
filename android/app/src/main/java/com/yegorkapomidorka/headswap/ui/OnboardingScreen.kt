@@ -139,7 +139,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         buttons.addView(c.primaryButton(primaryLabel).apply { setOnClickListener { onPrimary(s, done) } })
         val showExtra = s.extra != null && !done && (s.id != StepId.BACKGROUND || Readiness.isXiaomi())
         if (showExtra) {
-            buttons.addView(c.containerButton(c.getString(s.extra!!)).apply { setOnClickListener { onExtra(s) } })
+            buttons.addView(c.containerButton(c.getString(s.extra)).apply { setOnClickListener { onExtra(s) } })
         }
         val skipLabel = if (done && s.id != StepId.FIRST) c.getString(R.string.onb_back) else c.getString(s.skip)
         buttons.addView(c.linkButton(skipLabel, 48).apply { setOnClickListener { onSkip(s, done) } })

@@ -113,16 +113,6 @@
 
     <!-- 模式选择与“自带桌面”流程（OnboardingMode.dc.html） -->
 
-    <string-array name="step_devmode_list">
-        <item>点按“打开设置”，将打开“关于手机”</item>
-        <item>连续点按“版本号”7 次，直到出现“您已处于开发者模式”</item>
-        <item>如果手机要求，请输入锁屏密码</item>
-    </string-array>
 
     <!-- 激活步骤的列表项和提示；标题、按钮和状态来自 PhoneActivationBlock -->
-    <string-array name="step_activate_list">
-        <item>点按“激活”，将打开“开发者选项”（小米手机：更多设置 → 开发者选项）</item>
-        <item>打开“无线调试”，然后点按“使用配对码配对设备”</item>
-        <item>在 Headswap 的通知中输入显示的配对码</item>
-    </string-array>
 </resources>

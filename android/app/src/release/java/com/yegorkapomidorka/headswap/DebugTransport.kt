@@ -3,7 +3,7 @@ package com.yegorkapomidorka.headswap
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 
-/** В release TCP-транспорта нет: мост работает только с USB-аксессуаром. */
+/** В release отладочные параметры отключены. Штатный Wi-Fi CarLife доступен отдельно. */
 object DebugTransport {
     fun port(intent: Intent?): Int? = null
 

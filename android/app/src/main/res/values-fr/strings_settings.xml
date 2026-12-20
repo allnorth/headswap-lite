@@ -182,8 +182,6 @@
     <string name="navch_vr_sub">La musique est en pause pendant que la navigation ou l\'assistant vocal parle</string>
     <string name="navch_tts">Baisser la musique</string>
     <string name="navch_tts_sub">La musique baisse pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
-    <string name="navch_mix">Ne pas baisser la musique</string>
-    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle. Le navigateur ne doit pas baisser la musique lui-même : dans Yandex Navigator, réglez les alertes sur « ne rien changer » ; ne fonctionne pas avec Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Désactivé</string>
@@ -205,8 +203,6 @@
     <string name="fps_15_sub">Plus léger pour les autoradios peu puissants et la liaison</string>
     <string name="fps_30_title">30 i/s</string>
     <string name="fps_30_sub">Plus fluide, mais plus lourd</string>
-    <string name="fps_60_title">60 i/s</string>
-    <string name="fps_60_sub">Fréquence d\'images cible plus élevée ; nécessite un téléphone et un autoradio performants</string>
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">Sans fil</string>

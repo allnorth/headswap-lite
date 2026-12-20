@@ -105,8 +105,4 @@
         <item quantity="other">已删除 %d 个旧文件</item>
     </plurals>
 
-    <string name="dev_section_video_hold">播放时的视频延迟（实验性）</string>
-    <string name="dev_video_hold_note">车机出声约延迟一秒。屏幕上的应用播放时，画面会相应往后推迟。触摸屏幕即可跳回实时画面</string>
-    <string name="dev_video_hold_off">关闭</string>
-    <string name="dev_video_hold_ms">%1$d 毫秒</string>
 </resources>

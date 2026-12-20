@@ -100,12 +100,6 @@
     <string name="mock_loc_use_sub">拥有此权限的应用可以获取您的位置信息。</string>
     <string name="mock_usb_question">要打开 Headswap 来处理此 USB 配件吗？</string>
     <string name="mock_usb_default">默认情况下用于该 USB 配件</string>
-    <string name="mock_dev_title">开发者选项</string>
-    <string name="mock_dev_wifi">无线调试</string>
-    <string name="mock_dev_pair">使用配对码配对设备</string>
-    <string name="mock_about_title">关于手机</string>
-    <string name="mock_about_build">版本号</string>
-    <string name="mock_about_build_sub">小米手机：“OS 版本”</string>
     <string name="mock_cancel">取消</string>
     <string name="mock_ok">确定</string>
 

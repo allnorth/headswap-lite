@@ -185,8 +185,6 @@
     <string name="navch_vr_sub">Music pauses while navigation or the voice assistant speaks</string>
     <string name="navch_tts">Lower music</string>
     <string name="navch_tts_sub">Music is lowered while navigation speaks and pauses while the voice assistant speaks</string>
-    <string name="navch_mix">Don\'t lower music</string>
-    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks. The navigator must not lower the music itself: in Yandex Navigator set alerts to change nothing; does not work with Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Off</string>
@@ -208,8 +206,6 @@
     <string name="fps_15_sub">Lighter for weak head units and the link</string>
     <string name="fps_30_title">30 fps</string>
     <string name="fps_30_sub">Smoother, but heavier</string>
-    <string name="fps_60_title">60 fps</string>
-    <string name="fps_60_sub">Higher frame-rate target; requires capable phone and head unit</string>
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">Wireless</string>

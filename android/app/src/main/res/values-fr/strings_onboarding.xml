@@ -113,16 +113,6 @@
 
     <!-- Mode choice and the “Own launcher” path (OnboardingMode.dc.html) -->
 
-    <string-array name="step_devmode_list">
-        <item>Appuyez sur « Ouvrir les réglages », « À propos du téléphone » s\'ouvre</item>
-        <item>Appuyez 7 fois sur « Numéro de build » jusqu\'à ce que « Vous êtes maintenant développeur » s\'affiche</item>
-        <item>Si le téléphone le demande, saisissez son code PIN</item>
-    </string-array>
 
     <!-- Items and hint of the activation step; title, buttons and status come from PhoneActivationBlock -->
-    <string-array name="step_activate_list">
-        <item>Appuyez sur « Activer », « Options pour les développeurs » s\'ouvre (sur Xiaomi : Paramètres supplémentaires → Options pour les développeurs)</item>
-        <item>Activez le « Débogage sans fil » et appuyez sur « Associer l\'appareil avec un code d\'association »</item>
-        <item>Saisissez le code affiché dans la notification Headswap</item>
-    </string-array>
 </resources>
