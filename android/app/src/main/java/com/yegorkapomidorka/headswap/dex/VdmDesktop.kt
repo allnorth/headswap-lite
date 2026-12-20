@@ -52,8 +52,10 @@ internal object VdmDesktop {
      * и vivo (h1454, h1598, тот же обрыв хоста): Pixel 7 Pro (h966) с включённой галочкой получал «выключено», и активация не
      * начиналась вовсе.
      */
+    fun restartsAdbdOnUsb(maker: String?) = maker.equals("samsung", true) || maker.equals("vivo", true)
+
     fun usbDebugMissing(context: android.content.Context): Boolean = supported &&
-        VdmHostRestart.restartsAdbdOnUsb(Build.MANUFACTURER) &&
+        VdmDesktop.restartsAdbdOnUsb(Build.MANUFACTURER) &&
         android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.ADB_ENABLED, 0) == 0
 
     /** Сырые значения для лога активации: на Pixel проверка ошибалась, видно ли там 0 или null (h966). */
@@ -109,7 +111,6 @@ internal object VdmHostLink {
             runCatching { binder.linkToDeath({ onHostDied(next) }, 0) }
         }
         AppLog.i("VDM хост подключён: $status", false)
-        VdmHostRestart.onHostConnected(appContext)
         return Bundle().apply { putBoolean(VdmDesktop.EXTRA_ACCEPTED, true); putBinder(VdmDesktop.EXTRA_CLIENT, client) }
     }
 
@@ -121,23 +122,6 @@ internal object VdmHostLink {
     private fun onHostDied(dead: IVdmHost) {
         synchronized(this) { if (host === dead) { host = null; lost.addAll(owned.keys); owned.clear() } }
         AppLog.i("VDM хост завершился; ${debugState()}", false)
-        VdmHostRestart.onHostDied(appContext)
-    }
-
-    /**
-     * Ждёт хост, пока идёт [VdmHostRestart] (до [timeoutMs]); вызывать вне мониторов: [accept] берёт монитор этого
-     * объекта. true - хост на месте.
-     */
-    fun awaitHost(timeoutMs: Long): Boolean {
-        if (connected || !VdmDesktop.supported) return connected
-        if (!VdmHostRestart.pending) return false
-        val started = android.os.SystemClock.elapsedRealtime()
-        while (VdmHostRestart.pending && android.os.SystemClock.elapsedRealtime() - started < timeoutMs) {
-            if (connected) break
-            Thread.sleep(100)
-        }
-        AppLog.i("VDM ждала хост ${android.os.SystemClock.elapsedRealtime() - started} мс: ${if (connected) "подключён" else "нет"}", false)
-        return connected
     }
 
     @Volatile private var appContext: android.content.Context? = null

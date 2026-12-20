@@ -15,7 +15,7 @@ data class OpenSource(
     val url: String,
     val asset: String,
 ) {
-    /** «Kadb 2.1.5» или просто название, если версия не нужна. */
+    /** «Jetpack Compose, AndroidX 1.9.4» или просто название, если версия не нужна. */
     val title: String get() = if (version == null) name else "$name $version"
 }
 
@@ -33,13 +33,6 @@ object About {
     val licenses = listOf(
         OpenSource("Headswap", null, "Yegor, Ildar Sadykov", "GPL-3.0", "https://github.com/YegorkaPomidorka/headswap", GPL),
         OpenSource("headswap_desk", null, "Ildar Sadykov", "GPL-3.0", "https://github.com/SadykovIV/headswap_desk", GPL),
-        OpenSource("Kadb", "2.1.5", "Flyfish Studio and contributors", "Apache-2.0", "https://github.com/flyfishxu/Kadb", APACHE),
-        OpenSource("spake2-java", "1.1.1", "Muntashir Al-Islam", "GPL-3.0", "https://github.com/Flyfish233/spake2-java", GPL),
-        OpenSource("curve25519-elisabeth, ed25519-elisabeth", "0.1.0", "Jack Grigg", "MIT, BSD-3-Clause",
-            "https://github.com/cryptography-cafe/curve25519-elisabeth", "MIT-Elisabeth.txt"),
-        OpenSource("Bouncy Castle", "1.86", "The Legion of the Bouncy Castle Inc.", "MIT", "https://www.bouncycastle.org", "MIT-BouncyCastle.txt"),
-        OpenSource("Okio", "3.18.2", "Square, Inc.", "Apache-2.0", "https://github.com/square/okio", APACHE),
-        OpenSource("AndroidHiddenApiBypass", "6.1", "LSPosed", "Apache-2.0", "https://github.com/LSPosed/AndroidHiddenApiBypass", APACHE),
         OpenSource("Jetpack Compose, AndroidX", "1.9.4", "The Android Open Source Project", "Apache-2.0",
             "https://developer.android.com/jetpack/androidx", APACHE),
         OpenSource("kotlinx.coroutines, Kotlin", "1.11.0", "JetBrains", "Apache-2.0", "https://github.com/Kotlin/kotlinx.coroutines", APACHE),

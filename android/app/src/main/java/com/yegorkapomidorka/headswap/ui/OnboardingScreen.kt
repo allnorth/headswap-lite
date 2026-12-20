@@ -18,7 +18,6 @@ import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.dex.DexPrefs
-import com.yegorkapomidorka.headswap.dex.PhoneActivation
 
 /**
  * Онбординг (Onboarding.dc.html) и чеклист готовности. Первый шаг - выбор режима, дальше путь зависит от него
@@ -38,11 +37,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
     private var queue: List<StepInfo>
     private var pos = 0
 
-    /** Блок активации живёт между перерисовками шага: идущая попытка и введённые порты не теряются. */
-    private var activation: PhoneActivationBlock? = null
-    private var renderedReady = false
-    private var renderedBusy = false
-    private var renderedLabel = ""
     private var checklist = false
 
     /** Шаг открыт из чеклиста: после него возвращаемся в чеклист. */
@@ -65,14 +59,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
     /** Строки чеклиста: шаги выбранного пути без выбора режима. */
     private fun checklistSteps(): List<StepInfo> = OnboardingPath.full(chosen, false).map { Readiness.info(it) }
 
-    override fun tick() {
-        val block = activation ?: return
-        if (checklist || current()?.id != StepId.ACTIVATE) return
-        block.refresh()
-        if (block.ready && !renderedReady) { next(); return }      // активация прошла, пока шаг был открыт: идём дальше сами
-        if (block.ready != renderedReady || PhoneActivation.busy != renderedBusy || block.activateLabel != renderedLabel) render()
-    }
-
     override fun onShow() {
         // вернулись из системных настроек: статус мог измениться
         if (checklist) render() else if (current() != null && Readiness.isDone(ctx, current()!!.id) != shownDone) render()
@@ -80,7 +66,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
 
     override fun onPermissionResult() {
         val s = current() ?: return
-        if (!checklist && s.id == StepId.ACTIVATE) { activation?.onPermissionResult(); return }      // render() потерял бы ожидание разрешения
         if (!checklist && Readiness.isDone(ctx, s.id) && (s.id == StepId.NOTIF || s.id == StepId.MIC)) next() else render()
     }
 
@@ -116,7 +101,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
             s == null -> return
             s.id == StepId.CAR -> renderCar(s)
             s.id == StepId.MODE -> renderMode(s)
-            s.id == StepId.ACTIVATE -> renderActivate(s)
             else -> renderStep(s)
         }
     }
@@ -220,45 +204,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
     }
 
     /**
-     * Шаг активации лаунчера: статус, макет, пункты и поля ручного ввода ведёт PhoneActivationBlock (тот же поток, что в «Режиме»),
-     * заголовок и кнопки - как у остальных шагов. Внизу «Активировать» (во время попытки «Отмена») и «Ввести порт и код вручную».
-     * Когда активация прошла, пока шаг открыт, онбординг идёт дальше сам (tick); если шаг открыт уже активированным - «Дальше».
-     */
-    private fun renderActivate(s: StepInfo) {
-        val c = ctx
-        val block = activation ?: PhoneActivationBlock(host, c.resources.getStringArray(s.list!!).toList(), s.hint!!, embedded = true).also { activation = it }
-        block.refresh()
-        val ready = block.ready
-        val busy = PhoneActivation.busy
-        shownDone = Readiness.isDone(c, s.id)
-        renderedReady = ready
-        renderedBusy = busy
-        renderedLabel = block.activateLabel
-        renderProgress(s)
-        (block.titleView.parent as? ViewGroup)?.removeView(block.titleView)
-        root.addView(block.titleView, lp(MATCH, WRAP).margins(c, 0, 4, 0, 16))
-        (block.view.parent as? ViewGroup)?.removeView(block.view)
-        val body = c.vbox().apply {
-            pad(c, 0, 4, 0, 36)
-            addView(block.view, lp(MATCH, WRAP))
-        }
-        root.addView(fadingScroll(body), lp(MATCH, 0, 1f))
-        val buttons = c.vbox(4)
-        when {
-            ready -> {
-                buttons.addView(c.primaryButton(c.getString(R.string.onb_next)).apply { setOnClickListener { next() } })
-                buttons.addView(c.linkButton(c.getString(R.string.onb_back), 48).apply { setOnClickListener { stepBack() } })
-            }
-            busy -> buttons.addView(c.primaryButton(c.getString(R.string.pa_cancel)).apply { setOnClickListener { block.cancelNow() } })
-            else -> {
-                buttons.addView(c.primaryButton(block.activateLabel).apply { setOnClickListener { block.activateNow() } })
-                buttons.addView(c.containerButton(c.getString(R.string.pa_manual_toggle)).apply { setOnClickListener { block.toggleManual() } })
-            }
-        }
-        root.addView(buttons, lp(MATCH, WRAP))
-    }
-
-    /**
      * Последний шаг: какая у вас машина. Выпадашка только показывает настройки машины, «Применить» пишет их (AaPrefs.applyCar),
      * «Пропустить» (для опытных) ничего не трогает и ставит ручную отметку шага.
      */
@@ -339,7 +284,8 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
             StepId.FIRST -> { ui.setManualDone(s.id.key, true); next() }
             StepId.CAR -> next()      // свои кнопки в renderCar
             StepId.DEVMODE -> Readiness.openDeviceInfo(c)
-            StepId.MODE, StepId.ACTIVATE -> {}      // свои кнопки в renderMode / renderActivate
+            StepId.ACTIVATE -> next()
+            StepId.MODE -> {}      // свои кнопки в renderMode / renderActivate
         }
     }
 

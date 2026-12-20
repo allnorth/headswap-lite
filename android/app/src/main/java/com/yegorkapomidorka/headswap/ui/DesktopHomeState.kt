@@ -9,7 +9,6 @@ import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DesktopAudioState
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.DexState
-import com.yegorkapomidorka.headswap.dex.PhoneActivationState
 import com.yegorkapomidorka.headswap.dex.VdmDesktop
 import java.util.Locale
 
@@ -158,7 +157,7 @@ object DesktopHomeStatus {
         val aa = AaPrefs(ctx)
         return DesktopInputs(
             activationReady = DelegatedDesktopAccess.status(ctx) == DelegatedDesktopAccess.Status.READY,
-            paired = PhoneActivationState(ctx).paired,
+            paired = false,
             bridgeRunning = CarLifeState.running,
             desktopRunning = DexState.running,
             recovering = status in recoveringTexts(ctx),

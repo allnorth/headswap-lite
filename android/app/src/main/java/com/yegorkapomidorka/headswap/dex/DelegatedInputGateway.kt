@@ -131,7 +131,7 @@ internal class DelegatedInputGateway(context: Context) : IDelegatedInputGateway.
     override fun createDeviceDisplay(surface: android.view.Surface, name: String, width: Int, height: Int,
         density: Int, flags: Int, owner: IBinder): Int {
         // Хост мог умереть при подключении ГУ (Samsung перезапускает adbd): ждём перезапуск вне монитора шлюза.
-        VdmHostLink.awaitHost(VdmHostRestart.WAIT_MS)
+        VdmHostLink.connected
         return createDeviceDisplayLocked(surface, name, width, height, density, flags, owner)
     }
 

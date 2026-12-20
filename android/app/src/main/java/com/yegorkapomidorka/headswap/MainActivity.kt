@@ -22,7 +22,6 @@ import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.dex.DexPrefs
-import com.yegorkapomidorka.headswap.dex.PhoneActivation
 import com.yegorkapomidorka.headswap.link.car.CarAutoStart
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
@@ -144,7 +143,6 @@ class MainActivity : Activity() {
         handler.post(refresh)
         Updater.maybeCheck(this)
         applyHideFromRecents()
-        PhoneActivation.maybeAutoReactivate(this)
         CarAutoStart.onOpen(this)
     }
 
@@ -398,7 +396,7 @@ class MainActivity : Activity() {
         private const val REQ_PHONE_STATE = 40      // 38 - диалог CDM (CarPairing), 39 - BLUETOOTH_CONNECT
 
         /** adb shell am start -n com.yegorkapomidorka.headswap/.MainActivity --es cmd aa_selftest */
-        private const val REQ_WALLPAPER = 43        // 42 - PhoneActivationBlock
+        private const val REQ_WALLPAPER = 43
         const val EXTRA_CMD = "cmd"
         /** Команды, которые приложение шлёт себе само (LauncherActions); остальные - только debug/smoke. */
         private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick", "voice_geo_perm")

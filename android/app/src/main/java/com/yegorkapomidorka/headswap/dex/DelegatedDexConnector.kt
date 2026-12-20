@@ -324,7 +324,7 @@ class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
         error is DeadObjectException || error.cause is DeadObjectException -> DesktopFailure.HELPER_UNAVAILABLE
         // h1598: хост VirtualDevice умер вместе с adbd; тип исключения через Binder не доходит, ищем текст
         // h1525: часть Samsung A17 тоже перезапускает adbd на гашении экрана
-        VdmHostRestart.restartsAdbdOnUsb(android.os.Build.MANUFACTURER) &&
+        VdmDesktop.restartsAdbdOnUsb(android.os.Build.MANUFACTURER) &&
             (error.message?.contains(VdmHostLink.HOST_RESTARTING) == true ||
                 error.cause?.message?.contains(VdmHostLink.HOST_RESTARTING) == true) -> {
             AppLog.i("DESKTOP: VDM-хост перезапускается, восстанавливаю стол", false)

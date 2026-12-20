@@ -64,7 +64,6 @@ import com.yegorkapomidorka.headswap.dex.DesktopAudioLoopback
 import com.yegorkapomidorka.headswap.dex.DesktopPick
 import com.yegorkapomidorka.headswap.aa.VideoRangePrefs
 import com.yegorkapomidorka.headswap.dex.DexPrefs
-import com.yegorkapomidorka.headswap.dex.VdmHostRestart
 import com.yegorkapomidorka.headswap.aa.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
@@ -427,7 +426,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     /** Строка «Звонки и контакты»: видна, если выбран Headswap и не всё разрешено. */
     private var phoneCardRow: View? = null
     private var ownLauncherSelected = true
-    private var phoneActivation: PhoneActivationBlock? = null
     private var transcodeSeg: Segmented? = null
     private var transcodeDesc: View? = null
     private var directDesc: View? = null
@@ -540,7 +538,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     override fun onPermissionResult() {
         refreshMic()
         refreshPhoneCardPermissions()
-        phoneActivation?.onPermissionResult()
         onCallsPermissionResult()
         if (wlAwaitingPermission) {
             wlAwaitingPermission = false
@@ -1463,7 +1460,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         if (box.childCount == 0) buildActivation(box)      // токен создаётся только когда блок впервые понадобился
         refreshActBanner()
         refreshPhoneCardPermissions()      // разрешения могли выдать в системных настройках
-        phoneActivation?.refresh()
     }
 
     /** Плашка статуса сверху «Своего лаунчера»: «доступ потерян» показываем как «не активирован». */
@@ -1501,14 +1497,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             refreshPhoneCardPermissions()
         }
         box.addView(permRow, lp(MATCH, WRAP))
-        phoneActivation = PhoneActivationBlock(host).also { box.addView(it.view, lp(MATCH, WRAP)) }
-        val dex = DexPrefs(c)
-        box.addView(ToggleRow(c, c.getString(R.string.bm_auto_react_title), c.getString(R.string.bm_auto_react_sub), dex.autoReactivate) {
-            dex.autoReactivate = it
-            AppLog.i("настройка: восстанавливать активацию -> $it")
-            // уже активирован: закрепить 5555 сейчас, пока есть Wi-Fi, а не ждать следующей активации
-            if (it && DelegatedDesktopAccess.isReady(c)) VdmHostRestart.pinAfterActivation(c)
-        }.view, lp(MATCH, WRAP).margins(c, 0, 12, 0, 0))
         refreshPhoneCardPermissions()
     }
 

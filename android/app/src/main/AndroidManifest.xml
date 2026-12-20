@@ -198,12 +198,6 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone" />
 
-        <!-- активация Headswap Desktop с самого телефона: сопряжение с отладкой по Wi-Fi, код вводится в уведомлении -->
-        <service
-            android:name=".dex.PhoneActivationService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
-
         <!-- уведомления телефона на экране магнитолы (лаунчер Headswap Desktop); доступ включает активация с ПК
              (cmd notification allow_listener, dex/ManualAccessLauncher), главный процесс -->
         <service

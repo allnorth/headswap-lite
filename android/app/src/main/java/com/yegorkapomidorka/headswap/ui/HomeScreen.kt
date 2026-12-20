@@ -50,7 +50,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         pad(ctx, 8, 3, 8, 3)
         visibility = View.GONE
     }
-    private var activation: PhoneActivationBlock? = null
     private var lastWireless: String? = null
     private val rings = ArrayList<ObjectAnimator>()
     private var graceLeftText: TextView? = null
@@ -108,9 +107,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         modeChip.visibility = if (desktopMode) View.VISIBLE else View.GONE
     }
 
-    override fun onPermissionResult() {
-        activation?.onPermissionResult()
-    }
 
     /** Строка беспровода в карточке статуса: только когда режим включён и USB-сессии нет. */
     private fun wirelessLine(): String? {
@@ -244,7 +240,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         for (b in st.buttons) {
             footer.addView(
                 when (b) {
-                    DesktopButton.ACTIVATE -> c.primaryButton(c.getString(R.string.home_desk_btn_activate), R.drawable.ic_key).apply { setOnClickListener { activate() } }
+                    DesktopButton.ACTIVATE -> c.primaryButton(c.getString(R.string.diag_home_btn), R.drawable.ic_key).apply { setOnClickListener { host.showDiag() } }
                     DesktopButton.STOP -> c.outlineButton(c.getString(R.string.home_desk_btn_stop), R.drawable.ic_stop).apply { setOnClickListener { Actions.stopBridge(c) } }
                     DesktopButton.DIAG -> c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } }
                 },
@@ -252,11 +248,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         }
     }
 
-    /** Тот же поток, что у шага ACTIVATE онбординга и блока в «Режиме»: PhoneActivationBlock без показа (embedded), кнопка здесь. */
-    private fun activate() {
-        val block = activation ?: PhoneActivationBlock(host, embedded = true).also { activation = it }
-        block.activateNow()
-    }
 
     /** Герой-карточка: тон, значок в кружке, заголовок в одну строку, подзаголовок и необязательная строка [note]. */
     private fun renderHero(tone: Tone, icon: HeroIcon, title: String, sub: String, note: String?) {

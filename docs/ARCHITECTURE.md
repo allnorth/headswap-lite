@@ -292,3 +292,5 @@ CONTROL0, SENSOR1, VIDEO2, INPUT3, SPEECH4, SYSTEM5, MEDIA6, MIC7, BT8, MEDIA_PL
 ## Headswap Lite
 
 Подтверждение физического отключения USB находится в link/UsbDetachPolicy. Диапазон H.264 задаёт aa/VideoRangePrefs. Имя файла настроек headswap_dex и ключ video_range_mode сохранены для совместимости.
+
+В Lite встроенный клиент ADB, обнаружение adbd, сопряжение и повторная активация с телефона удалены. Для отладки используются внешние инструменты Android SDK.

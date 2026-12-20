@@ -71,10 +71,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    packaging {
-        // Bouncy Castle из Kadb кладёт одинаковые уведомления в несколько модулей; сохраняем их, а не падаем на дубликатах.
-        resources.merges += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md")
-    }
 
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -111,11 +107,8 @@ androidComponents {
 
 dependencies {
     implementation("androidx.annotation:annotation:1.8.1")
-    // активация Headswap Desktop с самого телефона: пейринг и подключение к своему adbd по беспроводной отладке
-    implementation("com.flyfishxu:kadb:2.1.5")
-    // Kadb.pair - suspend; зовём из рабочего потока через runBlocking
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     // лаунчер Headswap Desktop: без material3 и иконок, свой дизайн на foundation
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
