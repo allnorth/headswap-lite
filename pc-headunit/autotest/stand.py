@@ -1,7 +1,7 @@
 """Стенд для автотестов: эмулятор ГУ CarLife в этом процессе + мост Headswap на телефоне по USB.
 
 Стенд тот же, что у stand.ps1, только без окна: кадры декодирует ffmpeg в numpy (размер видео 1:1, координаты касаний =
-пиксели кадра), а касания и кнопки шлёт тест. Подготовку телефона (сборка smoke, установка, bridgeMode, активация,
+пиксели кадра), а касания и кнопки шлёт тест. Подготовку телефона (сборка smoke, установка,
 adb reverse) делает stand.ps1 -PrepareOnly, чтобы она жила в одном месте.
 
     with Stand(out) as s:
@@ -44,7 +44,7 @@ class StandError(AssertionError):
 
 
 class Stand:
-    def __init__(self, out: Path, size: tuple[int, int] = (1280, 720), hu: str = "honda", mode: str = "desktop",
+    def __init__(self, out: Path, size: tuple[int, int] = (1280, 720), hu: str = "honda",
                  prepare: bool = True, update_refs: bool = False, refs: Path = REFS, echo: bool = False,
                  animations: bool = False, quiet: float = 0.3, change_wait: float = 0.6, lang: str = "ru"):
         """animations=False: на время прогона масштаб анимаций Android 0 (как в Espresso), после stop() прежний.
@@ -57,7 +57,7 @@ class Stand:
         self.animations, self.quiet, self.change_wait = animations, quiet, change_wait
         self._calm: tuple[int, np.ndarray] | None = None
         self._anim_saved: dict[str, str] = {}
-        self.size, self.hu_profile, self.mode = size, hu, mode
+        self.size, self.hu_profile = size, hu
         self.prepare, self.update_refs, self.refs_root = prepare, update_refs, Path(refs)
         self.echo = echo
         self.hu: H.HeadUnit | None = None
@@ -91,9 +91,6 @@ class Stand:
         if not ffmpeg:
             raise StandError("нет ffmpeg в PATH (winget install Gyan.FFmpeg)")
         self.ocr                            # нет языка OCR - падаем до подготовки телефона
-        # Язык надо поставить до старта процесса: от него зависят не только строки, но и набор навигаторов и
-        # раскладка, которые LauncherModel считает один раз. Поэтому смена языка = подготовка заново (force-stop +
-        # активация), даже с --no-prepare.
         installed = "package:" in self._adb_out("shell", "pm", "path", PKG)
         if not installed:
             self._prepare()
@@ -114,9 +111,6 @@ class Stand:
         self.hu.listen()
         self.worker = threading.Thread(target=self._work, name="hu-session", daemon=True)
         self.worker.start()
-        # играющая музыка меняет главный экран и порядок плееров в настройках; autoplay выключает stand.ps1
-        subprocess.run(["adb", "shell", "cmd", "media_session", "dispatch", "pause"], capture_output=True, timeout=15)
-        time.sleep(0.5)
         self._adb("shell", "am", "start-foreground-service", "-n", f"{PKG}/com.yegorkapomidorka.headswap.BridgeService",
                   "--ei", "debug_tcp", "7240")
         self.act("bridge started")
@@ -132,17 +126,14 @@ class Stand:
         self.act(f"first frame {w}x{h}")
         self.wait_ready()
 
-    # Пока мост показывает заглушку («Запускаю рабочий стол…»), касания он не принимает: в логе телефона их нет вовсе.
-    # Тексты заглушки (DelegatedDexConnector, AaBridgeCore): ищем начало фразы, «готов» идёт с размером экрана.
-    PLACEHOLDER_KEYS = ("desk_ph_starting", "desk_ph_wait_usb", "desk_connecting", "desk_waiting_frame")
+    PLACEHOLDER_KEYS = ("aa_ph_connecting", "aa_ph_start_server", "aa_ph_wait_frame", "aa_ph_lost")
 
     def wait_ready(self, timeout: float = 30.0):
         """Дождаться настоящего экрана вместо заглушки моста и дать ему успокоиться."""
         end = time.monotonic() + timeout
-        w, h = self.size
-        marks = [self.R(k).rstrip("…. ") for k in self.PLACEHOLDER_KEYS] + [self.R("desk_ph_ready", w, h).split(",")[0]]
+        marks = [self.R(k).rstrip("…. ") for k in self.PLACEHOLDER_KEYS]
         while True:
-            f = self.settle(quiet=1.0)
+            f = self.frame()
             words = self.ocr.read(f)
             if not any(find_in(words, p, partial=True, fuzz=self.fuzz) for p in marks):
                 self.act("screen ready: " + " | ".join(lines_text(words))[:200])
@@ -162,7 +153,7 @@ class Stand:
     def _prepare(self):
         ps = shutil.which("pwsh") or shutil.which("powershell")
         cmd = [ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PC_HU / "stand.ps1"), "-PrepareOnly",
-               "-Mode", self.mode, "-Out", str(self.out)]
+               "-Out", str(self.out)]
         self.act("stand.ps1 -PrepareOnly")
         # вывод в файл, не в pipe: gradle-демон, которого запускает сборка, наследует дескриптор и живёт часами,
         # а capture_output ждёт закрытия pipe - pytest висел после конца stand.ps1
@@ -412,7 +403,7 @@ class Stand:
 
     @property
     def rtl(self) -> bool:
-        """Арабский: лаунчер зеркалится (рейка и часы справа)."""
+        """Зеркальные координаты для сценариев с разметкой справа налево."""
         return self.lang == "ar"
 
     def at(self, x: int, y: int) -> tuple[int, int]:

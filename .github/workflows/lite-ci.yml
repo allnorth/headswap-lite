@@ -23,6 +23,16 @@ jobs:
       - run: bash dev/scripts/check.sh protocol
         env:
           PYTHON: python
+      - name: Collect hardware scenarios without connecting a phone
+        run: python -m pytest --collect-only -q pc-headunit/autotest/scenarios
+      - name: Parse the Windows bench script without running it
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $file = (Resolve-Path pc-headunit/stand.ps1).Path
+          [void][System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors -join [Environment]::NewLine) }
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

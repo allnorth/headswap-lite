@@ -31,7 +31,6 @@ def main(argv=None) -> int:
     p.add_argument("commands", nargs="*")
     p.add_argument("--hu", default="honda", choices=["honda", "mazda"])
     p.add_argument("--size", default="")
-    p.add_argument("--mode", default="desktop", choices=["desktop", "aa", "keep"])
     p.add_argument("--no-prepare", action="store_true", help="телефон уже подготовлен (stand.ps1 -PrepareOnly)")
     p.add_argument("--update-refs", action="store_true")
     p.add_argument("--out", default="")
@@ -41,7 +40,7 @@ def main(argv=None) -> int:
     size = V.parse_size(a.size) if a.size else ((1728, 648) if a.hu == "mazda" else (1280, 720))
     out = Path(a.out) if a.out else PC_HU / "out" / ("autotest-" + time.strftime("%Y%m%d-%H%M%S"))
     try:
-        with Stand(out, size, a.hu, a.mode, prepare=not a.no_prepare, update_refs=a.update_refs, echo=a.echo) as s:
+        with Stand(out, size, a.hu, prepare=not a.no_prepare, update_refs=a.update_refs, echo=a.echo) as s:
             print(f"video {s.video_size[0]}x{s.video_size[1]}, out: {out}")
             for cmd in a.commands:
                 verb, *rest = cmd.split(" ", 1)

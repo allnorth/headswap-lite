@@ -67,8 +67,9 @@ def test_strings_all_langs():
     assert format_android("%1$s из %2$d, %%", "а", 3) == "а из 3, %"
     for lang in LANGS:
         R = Strings(lang)
-        assert R.l_sec_look and R.l_settings and R("l_music_idle")
-    assert Strings("ru").l_sec_look == "Вид" and Strings("en").l_sec_look == "Look"
+        assert R.aa_ph_connecting and R.aa_ph_start_server and R("aa_ph_wait_frame") and R.aa_ph_lost
+    assert Strings("ru").aa_ph_connecting == "Подключаю Android Auto…"
+    assert Strings("en").aa_ph_connecting == "Connecting Android Auto…"
 
 
 def test_find_order_top_to_bottom():

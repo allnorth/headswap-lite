@@ -4,7 +4,7 @@
     python -m pytest autotest/scenarios -v --update-refs    # переснять эталоны
     python -m pytest autotest/scenarios -v --no-prepare     # телефон уже подготовлен stand.ps1 -PrepareOnly
 
-Один стенд на весь прогон; перед каждым сценарием - кнопка «Домой». Тест, в котором создан эталон, помечается
+Один стенд на весь прогон. Тест, в котором создан эталон, помечается
 skipped («эталон создан»), а не passed: новый эталон надо глазами посмотреть в autotest/refs.
 """
 from __future__ import annotations
@@ -67,7 +67,6 @@ def stand_session(request, lang):
 def stand(stand_session, request):
     s = stand_session
     s.act(f"=== {request.node.nodeid}")
-    s.home()
     request.node._stand_created_before = len(s.created)
     yield s
 

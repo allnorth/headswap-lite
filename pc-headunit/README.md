@@ -49,12 +49,12 @@ python carlife_hu.py --duration 120
 Телефон по USB с adb, на ПК окно ГУ:
 
 ```
-.\stand.ps1 -Build              # собрать и поставить smoke, режим рабочего стола, активация, окно
+.\stand.ps1 -Build              # собрать и поставить smoke с мостом AA
 .\stand.ps1                     # без пересборки
 .\stand.ps1 -Mode aa -Size 1920x720 -HuArgs '--touch-test'
 ```
 
-Скрипт сам убирает из debug-манифеста на время сборки `TEMPLATE_RENDERER` (иначе smoke не встаёт рядом с release, ADR 0022), пишет `bridgeMode` в `aa.xml`, активирует мост с ПК (`ManualAccessLauncher`), делает `adb reverse`, запускает `carlife_hu.py --view` и сервис моста. Логи эмулятора и телефона кладёт в `out/stand-<время>/`.
+Перед запуском включите сервер головного устройства в Android Auto. Скрипт использует внешний adb, пакет .smoke и adb reverse для порта 7240.
 
 ## Живое окно
 

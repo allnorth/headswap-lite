@@ -22,7 +22,8 @@ android() (
     cd android || exit 1
     local tasks=(:app:assembleDebug :app:assembleSmoke :app:testDebugUnitTest)
     if [[ ${1:-} != build ]]; then tasks+=(:app:lintDebug); fi
-    bash gradlew --no-watch-fs --continue "${tasks[@]}"
+    bash gradlew --no-watch-fs --continue "${tasks[@]}" || return 1
+    python3 ../tools/test_lite.py app/build/intermediates/merged_manifest/{debug/processDebugMainManifest,smoke/processSmokeMainManifest}/AndroidManifest.xml
 )
 case "${1:-all}" in
     android) android ;;
