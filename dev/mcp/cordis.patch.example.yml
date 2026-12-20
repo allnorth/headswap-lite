@@ -1,0 +1,13 @@
+# Optional MCP-only overlay for an existing DSH installation.
+# The project launcher generates this automatically with absolute paths.
+- insert:
+    - id: headswap-dev-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: headswap
+        transport: stdio
+        command: /ABSOLUTE/REPO/.venv-headswap/bin/python
+        args: [/ABSOLUTE/REPO/dev/mcp/server.py]
+        cwd: /ABSOLUTE/REPO
+        failOnStartupError: true
+        startupTimeoutMs: 20000
