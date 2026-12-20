@@ -2,6 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 python="${PYTHON:-$PWD/.venv-headswap/bin/python}"
+# Only the JVM and Python test loaders read this directory. Never use APK assets.
+fixtures=$(mktemp -d)
+trap 'rm -rf -- "$fixtures"' EXIT
+export HEADSWAP_TEST_CERTS="$fixtures"
+for profile in jvc hur; do
+    mkdir "$fixtures/$profile"
+    openssl genrsa -traditional -out "$fixtures/$profile/key.pem" 2048
+    openssl req -new -x509 -days 1 -subj "/CN=offline-$profile" \
+        -key "$fixtures/$profile/key.pem" -out "$fixtures/$profile/cert.pem"
+done
+
 protocol() {
     "$python" pc-headunit/carlife_hu.py --help >/dev/null &&
     "$python" -c 'import numpy, cv2' &&
@@ -9,15 +20,18 @@ protocol() {
 }
 android() (
     cd android || exit 1
-    bash gradlew --continue :app:assembleDebug :app:assembleSmoke :app:testDebugUnitTest :app:lintDebug
+    local tasks=(:app:assembleDebug :app:assembleSmoke :app:testDebugUnitTest)
+    if [[ ${1:-} != build ]]; then tasks+=(:app:lintDebug); fi
+    bash gradlew --no-watch-fs --continue "${tasks[@]}"
 )
 case "${1:-all}" in
     android) android ;;
+    build) android build ;;
     protocol) protocol ;;
     all)
         status=0
         protocol || status=1
         android || status=1
         exit "$status" ;;
-    *) echo "Usage: bash dev/scripts/check.sh [protocol|android|all]" >&2; exit 2 ;;
+    *) echo "Usage: bash dev/scripts/check.sh [protocol|android|build|all]" >&2; exit 2 ;;
 esac

@@ -10,6 +10,7 @@ audio setup, fragmented video DATA, ping, focus requests, ByeBye in both directi
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import socket
@@ -45,6 +46,10 @@ class _Skip(Exception):
 
 def cert_paths(base, which):
     """cert_paths() that skips the test when the AA certificates are not there (public clone)."""
+    fixtures = os.environ.get("HEADSWAP_TEST_CERTS")
+    if fixtures:
+        directory = Path(fixtures) / which
+        return directory / "cert.pem", directory / "key.pem"
     cert, key = _cert_paths(base, which)
     if not (cert.is_file() and key.is_file()):
         msg = "AA certs missing, see README"

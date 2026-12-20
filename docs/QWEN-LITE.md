@@ -4,7 +4,7 @@
 
 ## Старт
 
-С Linux x86_64 нужны Git, Bash, ripgrep, JDK 17, Android SDK command-line tools в PATH, ANDROID_HOME, Python 3.12 с venv и FFmpeg с ffprobe. На чистом компьютере выполните один раз
+С Linux x86_64 нужны Git, Bash, ripgrep, JDK 17, Android SDK command-line tools в PATH, ANDROID_HOME, Python 3.12 с venv и FFmpeg с ffprobe, OpenSSL 3. На чистом компьютере выполните один раз
 
 ```bash
 git clone --branch lite/devkit https://github.com/allnorth/headswap-lite.git
@@ -35,6 +35,8 @@ bash dev/scripts/audit.sh
 (cd android && bash gradlew :app:dependencies --configuration releaseRuntimeClasspath)
 git diff --check
 ```
+
+Для каждого запуска check.sh создаёт две временные самоподписанные пары для loopback-тестов AA. Только тестовые загрузчики читают HEADSWAP_TEST_CERTS. Каталог удаляется при выходе. Эти сертификаты не попадают в APK и не проверяют совместимость с настоящими сертификатами ГУ. Прямой вызов Gradle без check.sh не создаёт тестовые пары.
 
 Проверяйте код возврата каждой команды. Аудит выводит совпадения для ручного разбора. Изучите также AIDL, ресурсы, assets, тесты, интенты, рефлексию, сетевые клиенты, экспорт компонентов и вывод личных данных. При чистой базе создайте ветку от проверенного SHA, например `git switch -c lite/l1`. При локальных правках используйте отдельный чистый клон. До первого удаления согласуйте отчёт о базе, включая пропуски и доступность стенда.
 
@@ -72,3 +74,5 @@ git diff --check
 - Первый запуск pc-headunit дал 46 успешных, 10 пропущенных, 1 упавший тест test_tcp6_kill_chan_bridge_does_not_close_others. Повтор с NumPy и OpenCV дал 57 успешных и 10 пропущенных. Отдельно tools дал 8 успешных тестов и 13 подпроверок.
 - Новый тест test_local_shutdown_after_kill_is_not_a_peer_disconnect воспроизвёл ошибку до исправления. В 4cd1b51 добавлен выход из peer_gone при уже остановленной сессии. После этого все 12 тестов TCP6 прошли. Общая команда protocol на e6d8275 дала 66 успешных, 10 пропущенных и 13 успешных подпроверок. Девять пропусков относятся к сертификатам PC-эмулятора, один к Windows OCR.
 - В [первом запуске CI](https://github.com/allnorth/headswap-lite/actions/runs/50612114084) сборка использует чистое дерево без AA-ключей. Такая сборка проверяет компиляцию и упаковку. Для полноценной AA-сессии нужны разрешённые локальные ресурсы. Телефон, настоящий USB AOA, Wi-Fi в машине и выпуск APK в эту проверку не входят.
+- На чистом дереве e6d8275 обе задачи assemble прошли, а из 1455 JVM-тестов два упали (AaServerCheckTest.realProbeAgainstFakePhoneClosesWithByeBye и realProbeOnClosedPortIsRefusedWithDetail), 25 пропущены. AaSessionProbe перехватывал исключение о недоступных сертификатах. С временными сертификатами результат Python — 75 пройденных, 13 успешных подпроверок и один пропуск Windows OCR.
+- После подключения временных сертификатов JUnit XML показывает 1454 успешных теста из 1455 и один пропуск AliceAudioTest.live_dumps_from_phone (нет ALICE_DUMP_DIR). Проверены итоговые манифесты — BridgeService экспортирован в debug/smoke и закрыт в release. В releaseRuntimeClasspath присутствуют Kadb 2.1.5, spake2-java 1.1.1 и Bouncy Castle 1.86. В debug/smoke APK из чистого дерева нет PEM.
