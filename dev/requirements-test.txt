@@ -1,0 +1,4 @@
+-r ../pc-headunit/requirements.txt
+pytest>=9,<10
+numpy>=2,<3
+opencv-python-headless>=4.10,<6
