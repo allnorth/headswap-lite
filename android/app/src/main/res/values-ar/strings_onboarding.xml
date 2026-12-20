@@ -37,7 +37,6 @@
         <item>اضغط «سماح» في نافذة Android «هل تسمح لـ Headswap بإرسال إشعارات إليك؟»</item>
     </string-array>
     <string name="step_notif_hint">تعرض لوحة الإشعارات سير الاتصال، ولن يُنهي Android تشغيل Headswap أثناء إطفاء الشاشة.</string>
-    <string name="step_notif_hint_launcher">يُدخَل رمز تفعيل Headswap في الإشعار مباشرةً. كما تعرض لوحة الإشعارات سير الاتصال بشاشة السيارة.</string>
     <string name="step_notif_short">الإشعارات</string>
 
     <!-- Items 3-4 (autostart) are shown on Xiaomi only -->
@@ -113,25 +112,12 @@
     <string name="step_car_body">سنضبط الإعدادات التي تحقق منها المجتمع على هذه السيارة. يمكن للمستخدمين ذوي الخبرة تخطي هذه الخطوة.</string>
 
     <!-- Mode choice and the “Own launcher” path (OnboardingMode.dc.html) -->
-    <string name="step_mode_title">اختر الوضع</string>
-    <string name="step_mode_subtitle">ما الذي يُعرض على شاشة السيارة. يمكنك تغييره في الإعدادات في أي وقت.</string>
-    <string name="step_mode_aa_body">Android Auto القياسي: الخرائط والموسيقى والمكالمات من Android Auto. يعمل عبر خادم شاشة السيارة الخاص به.</string>
-    <string name="step_mode_own_body">تعرض شاشة السيارة سطح مكتب Headswap أو مشغّل سيارة من الهاتف.</string>
-    <string name="step_mode_warn_title">تنبيه</string>
-    <string name="step_mode_warn_body">يتطلب هذا الوضع وضع المطوّر في Android وتفعيل Headswap عبر «تصحيح الأخطاء اللاسلكي».</string>
-    <string name="step_mode_warn_risk">هذه إعدادات محفوفة بالمخاطر. تفعّلها على مسؤوليتك.</string>
-    <string name="step_mode_primary">التالي</string>
-    <string name="step_mode_short">الوضع</string>
 
-    <string name="step_devmode_title">فعّل وضع المطوّر</string>
     <string-array name="step_devmode_list">
         <item>اضغط «فتح الإعدادات»، ستفتح «حول الهاتف»</item>
         <item>اضغط «رقم الإصدار» 7 مرات حتى تظهر رسالة «أصبحت الآن مطوّرًا»</item>
         <item>إذا طلب الهاتف ذلك، أدخل رمز PIN الخاص به</item>
     </string-array>
-    <string name="step_devmode_hint">وضع المطوّر مطلوب فقط من أجل «تصحيح الأخطاء اللاسلكي». إذا كان مفعّلًا بالفعل، فاضغط «تم مسبقًا».</string>
-    <string name="step_devmode_primary">فتح الإعدادات</string>
-    <string name="step_devmode_short">وضع المطوّر</string>
 
     <!-- Items and hint of the activation step; title, buttons and status come from PhoneActivationBlock -->
     <string-array name="step_activate_list">
@@ -139,6 +125,4 @@
         <item>فعّل «تصحيح الأخطاء اللاسلكي» واضغط «إقران الجهاز برمز الإقران»</item>
         <item>اكتب الرمز الظاهر في إشعار Headswap</item>
     </string-array>
-    <string name="step_activate_hint">يُفقد التفعيل بعد إعادة تشغيل الهاتف. سيطلب منك Headswap تكراره، ويستغرق نصف دقيقة.</string>
-    <string name="step_activate_short">تفعيل Headswap</string>
 </resources>

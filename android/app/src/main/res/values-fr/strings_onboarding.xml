@@ -37,7 +37,6 @@
         <item>Appuyez sur « Autoriser » dans la fenêtre Android « Autoriser Headswap à vous envoyer des notifications ? »</item>
     </string-array>
     <string name="step_notif_hint">Le volet des notifications indique l\'état de la connexion, et Android ne déchargera pas Headswap quand l\'écran est éteint.</string>
-    <string name="step_notif_hint_launcher">Le code d\'activation de Headswap se saisit directement dans la notification. Le volet des notifications indique aussi l\'état de la connexion à l\'autoradio.</string>
     <string name="step_notif_short">Notifications</string>
 
     <!-- Items 3-4 (autostart) are shown on Xiaomi only -->
@@ -113,25 +112,12 @@
     <string name="step_car_body">Nous renseignerons les réglages vérifiés par la communauté sur cette voiture. Les utilisateurs expérimentés peuvent passer cette étape.</string>
 
     <!-- Mode choice and the “Own launcher” path (OnboardingMode.dc.html) -->
-    <string name="step_mode_title">Choisissez un mode</string>
-    <string name="step_mode_subtitle">Ce qu\'affiche l\'autoradio. Vous pouvez le modifier à tout moment dans les réglages.</string>
-    <string name="step_mode_aa_body">AA standard : cartes, musique et appels depuis Android Auto. Fonctionne via son serveur d\'autoradio.</string>
-    <string name="step_mode_own_body">L\'autoradio affiche le bureau Headswap ou un lanceur automobile depuis le téléphone.</string>
-    <string name="step_mode_warn_title">Attention</string>
-    <string name="step_mode_warn_body">Ce mode nécessite le mode développeur d\'Android et l\'activation de Headswap via le « Débogage sans fil ».</string>
-    <string name="step_mode_warn_risk">Ces réglages présentent des risques. Vous les activez à vos propres risques.</string>
-    <string name="step_mode_primary">Suivant</string>
-    <string name="step_mode_short">Mode</string>
 
-    <string name="step_devmode_title">Activez le mode développeur</string>
     <string-array name="step_devmode_list">
         <item>Appuyez sur « Ouvrir les réglages », « À propos du téléphone » s\'ouvre</item>
         <item>Appuyez 7 fois sur « Numéro de build » jusqu\'à ce que « Vous êtes maintenant développeur » s\'affiche</item>
         <item>Si le téléphone le demande, saisissez son code PIN</item>
     </string-array>
-    <string name="step_devmode_hint">Le mode développeur n\'est nécessaire que pour le « Débogage sans fil ». S\'il est déjà activé, appuyez sur « Déjà fait ».</string>
-    <string name="step_devmode_primary">Ouvrir les réglages</string>
-    <string name="step_devmode_short">Mode développeur</string>
 
     <!-- Items and hint of the activation step; title, buttons and status come from PhoneActivationBlock -->
     <string-array name="step_activate_list">
@@ -139,6 +125,4 @@
         <item>Activez le « Débogage sans fil » et appuyez sur « Associer l\'appareil avec un code d\'association »</item>
         <item>Saisissez le code affiché dans la notification Headswap</item>
     </string-array>
-    <string name="step_activate_hint">L\'activation est perdue après le redémarrage du téléphone. Headswap vous demandera de la refaire, cela prend une demi-minute.</string>
-    <string name="step_activate_short">Activation de Headswap</string>
 </resources>

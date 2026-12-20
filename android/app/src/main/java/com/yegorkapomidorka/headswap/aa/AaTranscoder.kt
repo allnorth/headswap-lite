@@ -43,11 +43,6 @@ class AaTranscoder(
     private val crop: VideoCrop = VideoCrop.NONE,
     /** Энкодер как у Baidu (MediaFormatUtils :41-60): Baseline, level 256 (AVCLevel3), VBR, I-frame 1 с, повтор кадра 100 мс; fps и битрейт задаёт вызывающий. */
     private val baidu: Boolean = false,
-    /** Virtual display -> GL -> one encoder. No decoder or compressed-input thread is created. */
-    private val directSurface: Boolean = false,
-    /** Validate the requested ceiling even when thermal protection starts the encoder at a lower rate. */
-    private val capabilityFps: Int = fps,
-    /** Diagnostic dump tag; null = desktop/aa by input type. */
     private val dumpTag: String? = null,
     /**
      * Ask the encoder for limited-range (16-235) output in its natural BT.601 matrix. The CR-V 2026
@@ -55,11 +50,6 @@ class AaTranscoder(
      * backlight ~1.7 Hz; limited range renders the same on both.
      */
     private val limitedRange: Boolean = false,
-    /**
-     * CR-V 2026 only: fixed 30-fps pacer on the VirtualDisplay input surface instead of the
-     * generic high-fps gate. Other cars keep the previous desktop pacing.
-     */
-    private val pacer30: Boolean = false,
 ) : VideoTranscoder {
     private var encoder: MediaCodec? = null
     private var surface: Surface? = null
@@ -86,7 +76,7 @@ class AaTranscoder(
     private var needIdr = true
 
     // нить кормления: вся работа с декодером уезжает с нити AA сюда
-    private val threaded = !directSurface && !tuning.contains("nofeedthread")
+    private val threaded = !tuning.contains("nofeedthread")
     private val queue = FeedQueue()
     private var feedThread: Thread? = null
 
@@ -115,12 +105,7 @@ class AaTranscoder(
     @Synchronized
     fun start() {
         if (running) return
-        require(!directSurface || (srcWidth == width && srcHeight == height && crop.isNone)) {
-            "Direct desktop input must use native output geometry without crop"
-        }
-        val c = if (directSurface) MediaCodec.createByCodecName(
-            DesktopEncoderSupport.encoderName(width, height, maxOf(fps, capabilityFps), bitrate))
-            else MediaCodec.createEncoderByType(MIME)
+            val c = MediaCodec.createEncoderByType(MIME)
         encoderName = c.name
         var configured = false
         var lastErr: Exception? = null
@@ -180,20 +165,11 @@ class AaTranscoder(
             -1
         }
         if (iQpMin != null) logQpSupport(c)
-        if (directSurface || !tuning.contains("nogl")) {
+        if (!tuning.contains("nogl")) {
             // декодер -> GL-реле -> Surface энкодера: реле перерисовывает последний кадр на статике (>= 10 fps)
             try {
-                relay = GlRelay(surface!!, width, height, REDRAW_IDLE_MS, log, srcWidth, srcHeight, crop, target, limitHighFps = directSurface, fixedPacer = directSurface && pacer30).also { it.start() }
-                // VirtualDisplay/Compose рендерит в эту поверхность: для CR-V просим композитор отдавать кадры
-                // в темпе target fps, как ровный поток декодера AA, а не 60 Гц с дроблением гейтом.
-                if (pacer30) relay?.let { applyInputFrameRate(it, target) }
+                relay = GlRelay(surface!!, width, height, REDRAW_IDLE_MS, log, srcWidth, srcHeight, crop, target).also { it.start() }
             } catch (e: Exception) {
-                if (directSurface) {
-                    // Direct input depends on GL for pacing and idle redraw. Never silently
-                    // switch to an unpaced surface or leave a configured codec allocated.
-                    stop()
-                    throw IllegalStateException("Desktop GL input could not be created", e)
-                }
                 log("транскодер: GL-реле не поднялось (${e.message}), декодер пишет прямо в энкодер")
                 relay = null
             }
@@ -202,8 +178,8 @@ class AaTranscoder(
         running = true
         // Диагностика CR-V 2026: пишем ровно выход энкодера (Annex-B) и PTS, если включён маркер.
         dump?.close()
-        dump = VideoDump.open(dumpTag ?: if (directSurface) "desktop" else "aa").also {
-            it?.event("start ${width}x$height fps=$fps bitrate=$bitrate encoder=$encoderName direct=$directSurface")
+        dump = VideoDump.open(dumpTag ?: "aa").also {
+            it?.event("start ${width}x$height fps=$fps bitrate=$bitrate encoder=$encoderName")
         }
         encThread = Thread({ runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY) }; encodeLoop(c) }, "aa-trans-enc").also { it.start() }
         if (threaded) {
@@ -216,7 +192,7 @@ class AaTranscoder(
             MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ -> "CQ"
             else -> "mode=$bitrateMode"
         }
-        log("транскодер: энкодер $encoderName ${width}x$height (вход ${if (directSurface) "Surface DeX, одно кодирование" else "AA"} ${srcWidth}x$srcHeight${if (crop.isNone) "" else ", кроп $crop"}) ${fps}fps ${bitrate / 1000}kbps ($encoderNote, $modeNote)")
+        log("транскодер: энкодер $encoderName ${width}x$height (вход AA ${srcWidth}x$srcHeight${if (crop.isNone) "" else ", кроп $crop"}) ${fps}fps ${bitrate / 1000}kbps ($encoderNote, $modeNote)")
     }
 
     /** Для калибровки Honda 20772122: принял ли энкодер QP I-кадра и какие QP-параметры он вообще знает. */
@@ -230,44 +206,20 @@ class AaTranscoder(
         log("транскодер: KEY_VIDEO_QP_I_MIN запрошен $iQpMin, в inputFormat ${got ?: "нет"}; vendor-параметры с qp: ${vendor ?: "?"}")
     }
 
-    override val surfaceInput: SurfaceVideoInput?
-        @Synchronized get() {
-            if (!directSurface || !running) return null
-            val input = relay?.inputSurface ?: return null
-            return object : SurfaceVideoInput { override val surface: Surface = input }
-        }
-
     override val targetFps: Int get() = target
 
     /** Целевая частота на лету: только гейт GL-реле, кодек не пересоздаётся (KEY_FRAME_RATE остаётся начальным). */
     override fun setTargetFps(fps: Int) {
-        if (directSurface && fps > maxOf(capabilityFps, target)) DesktopEncoderSupport.requireSupported(
-            checkNotNull(encoder) { "Энкодер рабочего стола ещё не создан" }.codecInfo, width, height, fps, curBitrate)
         val old = target
         target = fps
         dump?.event("targetFps $old -> $fps")
         val r = relay
         if (r != null) {
             r.setTargetFps(fps)
-            if (pacer30) applyInputFrameRate(r, fps)
         } else {
             log("транскодер: без GL-реле частоту не ограничить, целевой fps $fps только в статистике")
         }
         log("транскодер: целевой fps $old -> $fps")
-    }
-
-    /**
-     * Только desktop: сообщаем композитору темп источника для поверхности, в которую рендерит VirtualDisplay.
-     * Без этого поверхность живёт на 60 Гц, а гейт режет её до 30 fps с неровными интервалами.
-     * Ошибка не критична: вендорный композитор может не поддержать подсказку.
-     */
-    private fun applyInputFrameRate(r: GlRelay, fps: Int) {
-        if (!directSurface || fps <= 0 || Build.VERSION.SDK_INT < 30) return
-        runCatching {
-            r.inputSurface.setFrameRate(fps.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
-        }.onFailure {
-            log("транскодер: setFrameRate($fps) на входе DeX не принят: ${it.javaClass.simpleName}: ${it.message}")
-        }
     }
 
     override val currentBitrate: Int get() = curBitrate
@@ -349,7 +301,6 @@ class AaTranscoder(
 
     /** Не блокирует: в режиме нити кладёт в очередь, разбор SPS/PPS делает нить кормления. */
     override fun feedConfig(annexB: ByteArray) {
-        if (directSurface) return
         if (threaded) queue.post(FeedItem.Config(annexB)) else processConfig(annexB)
     }
 
@@ -369,7 +320,6 @@ class AaTranscoder(
      * мост получает onNeedAaKeyFrame один раз на эпизод. Колбэк зовётся на нити вызывающего, не под lock.
      */
     override fun feedFrame(annexB: ByteArray, ptsUs: Long) {
-        if (directSurface) return
         if (!running) return
         winIn.incrementAndGet()
         totalIn.incrementAndGet()
@@ -559,7 +509,6 @@ class AaTranscoder(
 
     /** Не блокирует: в режиме нити команда встаёт в очередь после уже принятых кадров, те до сброса и обработаются. */
     override fun resetDecoder() {
-        if (directSurface) return
         if (threaded) queue.post(FeedItem.Reset) else processReset()
     }
 
@@ -673,8 +622,6 @@ class AaTranscoder(
         val gatedWin = gatedNow - lastGated
         lastGated = gatedNow
         val queueNote = if (threaded) ", очередь кормления макс ${queue.resetMaxPending()}" else ""
-        if (directSurface) return "Surface: одно кодирование за %.1f с, выход энкодера %d (%.1f fps), повторов GL %d, задержано гейтом fps %d, потеряно %d; задержка энкодера %.1f мс"
-            .format(sec, outN, outN / sec, repeats, gatedWin, drop, encMs)
         return ("транскод за %.1f с: вход AA %d, декодировано %d, выход энкодера %d (%.1f fps), повторов (перерисовок GL) %d, задержано гейтом fps %d, потеряно %d; задержка декодер %.1f мс + энкодер %.1f мс = %.1f мс"
             .format(sec, inN, dec, outN, outN / sec, repeats, gatedWin, drop, decMs, encMs, decMs + encMs)) + queueNote
     }

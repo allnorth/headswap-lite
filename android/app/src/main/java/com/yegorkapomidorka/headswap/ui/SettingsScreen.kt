@@ -39,12 +39,10 @@ import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaDensity
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.aa.CallStateSource
 import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
-import com.yegorkapomidorka.headswap.aa.DesktopGeometryPolicy
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MAX
 import com.yegorkapomidorka.headswap.aa.EQ_BAND_MIN
 import com.yegorkapomidorka.headswap.aa.EQ_FREQS
@@ -57,13 +55,7 @@ import com.yegorkapomidorka.headswap.aa.MicMode
 import com.yegorkapomidorka.headswap.aa.MusicRate
 import com.yegorkapomidorka.headswap.aa.NavChannel
 import com.yegorkapomidorka.headswap.aa.VideoMode
-import com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog
-import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
-import com.yegorkapomidorka.headswap.dex.DesktopAudioAccess
-import com.yegorkapomidorka.headswap.dex.DesktopAudioLoopback
-import com.yegorkapomidorka.headswap.dex.DesktopPick
 import com.yegorkapomidorka.headswap.aa.VideoRangePrefs
-import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.aa.VideoRangeMode
 import com.yegorkapomidorka.headswap.diag.DiagActions
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
@@ -109,7 +101,6 @@ fun scaffold(ctx: Context, title: String, onBack: () -> Unit, body: View): Linea
 
 /** Разделы настроек: на главном экране по строке на каждый, внутри — свой экран (SettingsSectionScreen). */
 enum class SettingsSection(val key: String, val titleRes: Int, val iconRes: Int) {
-    /** Режим моста: Android Auto / Headswap Desktop и активация рабочего стола с ПК. */
     MODE("mode", R.string.bm_title, R.drawable.ic_plug),
     APPEARANCE("appearance", R.string.set_sec_appearance, R.drawable.ic_palette),
     VIDEO("video", R.string.set_video, R.drawable.ic_video),
@@ -167,13 +158,6 @@ private val EQ_PRESETS = listOf(
 )
 
 private fun Context.eqPresetName(p: EqPreset): String = getString(EQ_PRESETS.first { it.first == p }.second)
-
-/** Состояние активации рабочего стола с ПК: подпись и цвет. Дёшево (проверка четырёх разрешений), годится для тикера. */
-private fun Context.desktopActivation(): Pair<String, Int> = when (DelegatedDesktopAccess.status(this)) {
-    DelegatedDesktopAccess.Status.READY -> getString(R.string.bm_act_on) to R.color.ok
-    DelegatedDesktopAccess.Status.PERMISSION_LOST -> getString(R.string.bm_act_lost) to R.color.warn
-    DelegatedDesktopAccess.Status.INACTIVE -> getString(R.string.bm_act_off) to R.color.warn
-}
 
 private fun Context.micMissing(aa: AaPrefs): Boolean =
     aa.micMode != MicMode.CAR && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
@@ -280,13 +264,7 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             if (tv.text.toString() != text) tv.text = text
             tv.setTextColor(c.clr(color))
         }
-        val bridgeMode = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT)
-        if (bridgeMode == BridgeMode.DESKTOP) {
-            val (act, actColor) = c.desktopActivation()
-            set(SettingsSection.MODE, c.getString(R.string.bm_sum_state, c.getString(R.string.bm_desktop), act), actColor)
-        } else {
-            set(SettingsSection.MODE, c.getString(R.string.bm_aa))
-        }
+        set(SettingsSection.MODE, c.getString(R.string.bm_aa))
 
         val lang = c.getString(LANGS.firstOrNull { it.first == AppLocale.get(c) }?.second ?: R.string.lang_system)
         val theme = c.getString(THEMES.firstOrNull { it.first == AppTheme.get(c) }?.second ?: R.string.theme_system)
@@ -295,7 +273,7 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
         val mode = c.getString(if (aa.transcode) R.string.set_transcode_title else R.string.set_direct_title)
         val geo = aa.videoGeometry.effective(aa.transcode)
         val res = if (geo is VideoMode) c.getString(geo.titleRes) else geo.outLabel
-        val dpi = aa.aaDensity.takeIf { it != AaDensity.AUTO && BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) != BridgeMode.DESKTOP }
+        val dpi = aa.aaDensity.takeIf { it != AaDensity.AUTO }
             ?.let { c.getString(R.string.set_sum_density, it) }
         set(SettingsSection.VIDEO, listOfNotNull(mode, res, dpi, c.getString(aa.fpsSetting.titleRes)).joinToString(" · "))
 
@@ -415,17 +393,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var musicPick: PickField? = null
     private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
     private var makePick: PickField? = null
-    private var modeSeg: Segmented? = null
-    private var actHost: LinearLayout? = null
-    /** Приложения для просмотра видео: видны в режиме Android Auto. */
     private var aaBox: LinearLayout? = null
-    /** Плашка статуса активации сверху режима «Свой лаунчер». */
-    private var actBanner: View? = null
-    private var actBannerIcon: ImageView? = null
-    private var actBannerText: TextView? = null
-    /** Строка «Звонки и контакты»: видна, если выбран Headswap и не всё разрешено. */
-    private var phoneCardRow: View? = null
-    private var ownLauncherSelected = true
     private var transcodeSeg: Segmented? = null
     private var transcodeDesc: View? = null
     private var directDesc: View? = null
@@ -439,8 +407,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var resHuBox: LinearLayout? = null
     private var resPopup: PopupWindow? = null
     private var fpsSeg: Segmented? = null
-    private var desktopFpsSeg: Segmented? = null
-    private var desktopFpsNote: TextView? = null
     private var videoRangeSeg: Segmented? = null
     private var densityValue: TextView? = null
     private var densitySub: TextView? = null
@@ -511,7 +477,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     override fun onShow() {
-        if (section == SettingsSection.MODE) refreshMode()      // активацию могли выполнить, пока экран был закрыт
         if (section == SettingsSection.VIDEO) refreshVideoMode()      // своё разрешение могли поменять в разделе для разработчиков
         refreshMic()
         refreshEq()
@@ -530,14 +495,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     override fun tick() {
-        if (section == SettingsSection.MODE) refreshMode()
         refreshUpdate()
         refreshWireless()
     }
 
     override fun onPermissionResult() {
         refreshMic()
-        refreshPhoneCardPermissions()
         onCallsPermissionResult()
         if (wlAwaitingPermission) {
             wlAwaitingPermission = false
@@ -1372,12 +1335,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         const val REQ_CAR_BT = 39
         /** READ_PHONE_STATE при включении «Сообщать ГУ о звонках»; тот же код, что MainActivity.REQ_PHONE_STATE (лог результата). */
         const val REQ_PHONE_STATE = 40
-        /** Разрешения карточки «Телефон» лаунчера Headswap Desktop. */
-        const val REQ_PHONE_CARD = 41
-        val PHONE_CARD_PERMISSIONS = listOf(
-            Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS,
-            Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS,
-        )
         /** Проверка Wi-Fi машины из настроек: сколько ждём одобрения и входа, и сколько держим сеть после входа. */
         const val CW_CHECK_TIMEOUT_MS = 60_000L
         const val CW_CHECK_HOLD_MS = 5_000L
@@ -1406,180 +1363,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun buildMode() {
         val c = ctx
         fun top() = lp(MATCH, WRAP).margins(c, 0, 10, 0, 0)
-        if (!BridgeMode.desktopSupported(Build.VERSION.SDK_INT)) {
-            // ниже Android 13 режим DESKTOP недоступен и трактуется как Android Auto
-            body.addView(c.sectionTitle(c.getString(R.string.bm_title)))
-            body.addView(c.text(c.getString(R.string.bm_need_13), 16f, 600, c.clr(R.color.warn)), lp(WRAP, WRAP).margins(c, 8, 4, 8, 0))
-            note(c.getString(R.string.bm_aa_note))
-            aaBox = buildAppsBox().also { body.addView(it, top()) }
-            addHideFromRecents()
-            return
-        }
-        val seg = Segmented(c, listOf(c.getString(R.string.bm_aa), c.getString(R.string.bm_own_launcher)), 15f) { setBridgeMode(BridgeMode.values()[it]) }
-        modeSeg = seg
-        body.addView(seg.view, lp(MATCH, WRAP))
-        actHost = c.vbox(16).also { body.addView(it, top()) }
+        note(c.getString(R.string.bm_aa_note))
         aaBox = buildAppsBox().also { body.addView(it, top()) }
-        addHideFromRecents()
-        refreshMode()
-    }
-
-    /** «Скрыть Headswap из Недавних» — в обоих режимах (Егор 30.11: для AA тоже актуально). */
-    private fun addHideFromRecents() {
-        val c = ctx
-        val dex = DexPrefs(c)
-        body.addView(ToggleRow(c, c.getString(R.string.bm_hide_recents_title), c.getString(R.string.bm_hide_recents_sub), dex.hideFromRecents) {
-            dex.hideFromRecents = it
-            AppLog.i("настройка: скрыть из Недавних -> $it")
-            host.applyHideFromRecents()
-        }.view, lp(MATCH, WRAP).margins(c, 0, 16, 0, 0))
-    }
-
-    private fun setBridgeMode(m: BridgeMode) {
-        if (aa.bridgeMode == m) return
-        aa.bridgeMode = m
-        host.applyHideFromRecents()
-        val running = BridgeService.alive && CarLifeState.running
-        AppLog.i("настройка: режим моста -> ${m.key}" + if (running) ", применится к следующему подключению (текущая сессия не прерывается)" else "")
-        refreshMode()
-    }
-
-    private fun refreshMode() {
-        val c = ctx
-        val seg = modeSeg ?: return
-        val desktop = aa.bridgeMode == BridgeMode.DESKTOP
-        seg.setSelected(if (desktop) 1 else 0)
-        refreshUsbAudio()
-        aaBox?.visibility = if (desktop) View.GONE else View.VISIBLE
-        val box = actHost ?: return
-        if (!desktop) {
-            box.visibility = View.GONE
-            return
-        }
-        box.visibility = View.VISIBLE
-        if (box.childCount == 0) buildActivation(box)      // токен создаётся только когда блок впервые понадобился
-        refreshActBanner()
-        refreshPhoneCardPermissions()      // разрешения могли выдать в системных настройках
-    }
-
-    /** Плашка статуса сверху «Своего лаунчера»: «доступ потерян» показываем как «не активирован». */
-    private fun refreshActBanner() {
-        val c = ctx
-        val on = DelegatedDesktopAccess.status(c) == DelegatedDesktopAccess.Status.READY
-        if (actBanner?.tag == on) return
-        actBanner?.tag = on
-        val fg = c.clr(if (on) R.color.ok else R.color.warn)
-        actBanner?.background = c.shape(c.clr(if (on) R.color.okc else R.color.warnc), 16)
-        actBannerIcon?.setImageResource(if (on) R.drawable.ic_check else R.drawable.ic_alert_circle)
-        actBannerIcon?.imageTintList = ColorStateList.valueOf(fg)
-        actBannerText?.text = c.getString(if (on) R.string.bm_banner_on else R.string.bm_banner_off)
-        actBannerText?.setTextColor(fg)
-    }
-
-    /** Блок раздела «Режим» для своего лаунчера: статус, выбор лаунчера, разрешения звонков (только у Headswap), активация. */
-    private fun buildActivation(box: LinearLayout) {
-        val c = ctx
-        val icon = c.icon(R.drawable.ic_alert_circle, 22, c.clr(R.color.warn))
-        val label = c.text("", 16f, 600)
-        actBannerIcon = icon
-        actBannerText = label
-        actBanner = c.hbox(12).apply {
-            minimumHeight = c.dp(56)
-            pad(c, 16, 0, 16, 0)
-            addView(icon)
-            addView(label, lp(0, WRAP, 1f))
-        }.also { box.addView(it, lp(MATCH, WRAP)) }
-        refreshActBanner()
-        // журнал вызовов, контакты, звонок и ответ с экрана ГУ есть только у нашего лаунчера; строку создаём до списка: он зовёт колбэк сразу
-        val permRow = phoneCardRow().also { phoneCardRow = it }
-        buildDesktopLauncher(box) { ownLauncher ->
-            ownLauncherSelected = ownLauncher
-            refreshPhoneCardPermissions()
-        }
-        box.addView(permRow, lp(MATCH, WRAP))
-        refreshPhoneCardPermissions()
-    }
-
-    /**
-     * Лаунчер на ГУ: наш Headswap или любой установленный HOME-лаунчер (CarDash, DriveDeck) в окне над нашей панелью
-     * «Назад / Домой / Недавние». Выбор пишется в DexPrefs и применяется к идущему сеансу через showDesktop: наш
-     * LauncherActivity по onNewIntent перечитывает выбор. Список читаем не на главном потоке.
-     */
-    private fun buildDesktopLauncher(box: LinearLayout, onSelected: (ownLauncher: Boolean) -> Unit) {
-        val c = ctx
-        val dex = DexPrefs(c)
-        var options = emptyList<DesktopAppCatalog.Entry>()
-        var loaded = false      // пока список лаунчеров не прочитан, выбранный чужой не считаем пропавшим
-        val rows = LinkedHashMap<String?, RadioRow>()      // ключ - «пакет/класс», null - Headswap
-        fun mark() {
-            val current = DesktopPick.selected(dex.desktopComponent, options)?.key      // лаунчер пропал: показываем Headswap, он и запустится
-            for ((key, row) in rows) row.setSelected(key == current)
-            onSelected(current == null && (loaded || dex.desktopComponent == null))
-        }
-        val list = c.vbox(8)
-        fun add(key: String?, title: String) {
-            val row = RadioRow(c, title, "") {
-                if (dex.desktopComponent == key) return@RadioRow
-                dex.desktopComponent = key
-                AppLog.i("настройка: лаунчер на ГУ -> ${key ?: "Headswap"}")
-                mark()
-                if (BridgeService.alive) BridgeService.requestDesktopHome(c)
-            }
-            rows[key] = row
-            list.addView(row.view, lp(MATCH, WRAP))
-        }
-        add(null, c.getString(R.string.bm_launcher_own))
-        mark()
-        box.addView(c.sectionTitle(c.getString(R.string.bm_launcher_title)))
-        box.addView(list, lp(MATCH, WRAP))
-        Thread({
-            val found = DesktopPick.installed(c)
-            Handler(Looper.getMainLooper()).post {
-                options = found
-                loaded = true
-                for (e in found) add(e.key, e.label)
-                mark()
-            }
-        }, "desktop-launchers").apply { isDaemon = true; start() }
-    }
-
-    private fun missingPhoneCardPermissions(): List<String> = PHONE_CARD_PERMISSIONS.filter {
-        ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun requestPhoneCardPermissions() {
-        val ask = missingPhoneCardPermissions()
-        if (ask.isEmpty()) {
-            Toast.makeText(ctx, R.string.l_perm_granted, Toast.LENGTH_SHORT).show()
-            return
-        }
-        host.requestPermissions(ask.toTypedArray(), REQ_PHONE_CARD)
-    }
-
-    /** Строка «Звонки и контакты» нужна, пока выбран Headswap и что-то не разрешено; иначе её нет совсем. */
-    private fun refreshPhoneCardPermissions() {
-        phoneCardRow?.visibility = if (ownLauncherSelected && missingPhoneCardPermissions().isNotEmpty()) View.VISIBLE else View.GONE
-    }
-
-    private fun phoneCardRow(): View {
-        val c = ctx
-        return c.hbox(14).apply {
-            minimumHeight = c.dp(72)
-            pad(c, 16, 12, 12, 12)
-            background = c.shape(c.clr(R.color.surf), 16)
-            val tile = FrameLayout(c).apply {
-                background = c.shape(c.clr(R.color.surf2), 12)
-                addView(c.icon(R.drawable.ic_phone, 20, c.clr(R.color.acc)), FrameLayout.LayoutParams(c.dp(20), c.dp(20), Gravity.CENTER))
-            }
-            addView(tile, c.lpDp(c.dp(40), 40))
-            addView(c.vbox(2).apply {
-                addView(c.text(c.getString(R.string.l_perm_title), 16f, 500))
-                addView(c.text(c.getString(R.string.l_perm_sub), 13f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(17) })
-            }, lp(0, WRAP, 1f))
-            addView(c.primaryButton(c.getString(R.string.l_perm_allow), heightDp = 40, sp = 15f).apply {
-                setOnClickListener { requestPhoneCardPermissions() }
-            }, c.lpDp(WRAP, 40))
-        }
     }
 
     // --- язык и тема ---
@@ -1631,14 +1416,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun buildVideo() {
         val c = ctx
-        val desktop = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP
-        if (!desktop) {
             body.addView(c.sectionTitle(c.getString(R.string.set_mode)))
             val seg = Segmented(c, listOf(c.getString(R.string.set_transcode_title), c.getString(R.string.set_direct_title)), 15f) { setTranscode(it == 0) }
             transcodeSeg = seg
             body.addView(seg.view, lp(MATCH, WRAP))
             body.addView(modeDescription(), lp(MATCH, WRAP).margins(c, 8, 4, 8, 0))
-        }
 
         body.addView(c.sectionTitle(c.getString(R.string.set_video_range_title)))
         val rangeSeg = Segmented(c, listOf(
@@ -1656,24 +1438,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         body.addView(resolutionField(), lp(MATCH, WRAP))
         resHuBox = c.vbox().also { body.addView(it, lp(MATCH, WRAP).margins(c, 0, 8, 0, 0)) }
         note(c.getString(R.string.set_apply_next))
-
-        // h1453: «Свой лаунчер» берёт dpi рабочего стола сам, масштаб AA там ни на что не влияет
-        if (!desktop) {
             body.addView(c.sectionTitle(c.getString(R.string.set_aa_density)))
             body.addView(densityCard(), lp(MATCH, WRAP))
             note(c.getString(R.string.set_aa_density_note))
-        }
-
-        if (desktop) {
-            body.addView(c.sectionTitle(c.getString(R.string.set_desktop_fps_title)))
-            val dFps = FpsSetting.values().filter { it != FpsSetting.FPS60 }
-            val dSeg = Segmented(c, dFps.map { c.getString(it.titleRes) }, 15f) { setDesktopFps(dFps[it]) }
-            desktopFpsSeg = dSeg
-            body.addView(dSeg.view, lp(MATCH, WRAP))
-            desktopFpsNote = note("")
-            note(c.getString(R.string.set_desktop_fps_note))
-            refreshDesktopFps()
-        } else {
             body.addView(c.sectionTitle(c.getString(R.string.set_fps)))
             val fps = FpsSetting.values().filter { it != FpsSetting.FPS60 }
             val fSeg = Segmented(c, fps.map { c.getString(it.titleRes) }, 15f) { setFps(fps[it]) }
@@ -1681,7 +1448,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             body.addView(fSeg.view, lp(MATCH, WRAP))
             fpsNote = note("")
             note(c.getString(R.string.set_fps_note))
-        }
 
         setTranscode(aa.transcode, save = false)
         refreshFps()
@@ -1930,10 +1696,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         if (hu == null) return
         val huIso = "\u2066$hu\u2069"   // LTR-изоляция: в RTL не «720×1280»
         val out = aa.videoGeometry.effective(aa.transcode)
-        // «Свой лаунчер»: размер вне виртуального дисплея превращается в «как просит ГУ» (DesktopVideoSelection.forAaVideo)
-        val desktopAuto = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP &&
-            !DesktopGeometryPolicy.acceptsNative(out.outW, out.outH)
-        if (desktopAuto || hu == out.outLabel) {
+        if (hu == out.outLabel) {
             box.addView(c.hbox(10).apply {
                 pad(c, 8, 0, 8, 0)
                 addView(c.icon(R.drawable.ic_check, 20, c.clr(R.color.ok)))
@@ -2022,11 +1785,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshFps()
     }
 
-    private fun setDesktopFps(f: FpsSetting) {
-        DexPrefs(ctx).desktopFps = f
-        refreshDesktopFps()
-    }
-
     private fun setVideoRangeMode(mode: VideoRangeMode) {
         VideoRangePrefs(ctx).videoRangeMode = mode
         refreshVideoRange()
@@ -2034,13 +1792,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun refreshVideoRange() {
         videoRangeSeg?.setSelected(VideoRangePrefs(ctx).videoRangeMode.ordinal)
-    }
-
-    private fun refreshDesktopFps() {
-        val cur = DexPrefs(ctx).desktopFps
-        val options = FpsSetting.values().filter { it != FpsSetting.FPS60 }
-        desktopFpsSeg?.setSelected(options.indexOf(cur).coerceAtLeast(0))
-        desktopFpsNote?.text = ctx.getString(cur.subRes)
     }
 
     /** В прямом пробросе частоту задаёт AA: переключатель затемнён и не нажимается, выбор в prefs остаётся. */
@@ -2052,25 +1803,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     }
 
     // --- звук и микрофон ---
-
-    /** Яндекс Про: звуки заказов в канал подсказок и их усиление. Раздел виден, только если Про установлен. */
-    private fun buildYandexPro() {
-        val c = ctx
-        body.addView(c.sectionTitle(c.getString(R.string.set_pro)))
-        body.addView(ToggleRow(c, c.getString(R.string.set_pro_to_nav), c.getString(R.string.set_pro_to_nav_sub), aa.proToNav) {
-            aa.proToNav = it }.view, lp(MATCH, WRAP))
-        val rows = LinkedHashMap<Int, RadioRow>()
-        for ((pct, res) in listOf(100 to R.string.set_pro_gain_100, 150 to R.string.set_pro_gain_150,
-                200 to R.string.set_pro_gain_200, 300 to R.string.set_pro_gain_300)) {
-            val row = RadioRow(c, c.getString(res), "") {
-                aa.proGain = pct
-                for ((p, r) in rows) r.setSelected(p == pct)
-            }
-            rows[pct] = row
-            row.setSelected(aa.proGain == pct)
-            body.addView(row.view, lp(MATCH, WRAP))
-        }
-    }
 
     private fun buildSound() {
         val c = ctx
@@ -2092,7 +1824,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         refreshNavChannel()
 
-        if (runCatching { c.packageManager.getApplicationInfo(DesktopAudioLoopback.YANDEX_PRO, 0) }.isSuccess) buildYandexPro()
 
         body.addView(c.sectionTitle(c.getString(R.string.set_music_rate)))
         body.addView(musicRateField().view, lp(MATCH, WRAP))
@@ -2114,16 +1845,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private var usbAudioRow: ToggleRow? = null
 
-    /**
-     * ADR 0025: один переключатель на оба режима. На рабочем столе захват звука даёт только активация с ним включённым -
-     * если активировали при выключенном (или в бете 7, где звук был только по Bluetooth), подсказываем повторить.
-     */
     private fun refreshUsbAudio() {
         val row = usbAudioRow ?: return
-        val desktop = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP
         row.setChecked(aa.usbAudio)
-        val reactivate = desktop && aa.usbAudio && DelegatedDesktopAccess.isReady(ctx) && !DesktopAudioAccess.hasPermission(ctx)
-        row.subView?.text = ctx.getString(if (reactivate) R.string.set_usb_audio_desktop else R.string.set_usb_audio_sub)
     }
 
     /** Включение просит READ_PHONE_STATE (API 31+); результат - в onPermissionResult. */

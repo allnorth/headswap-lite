@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_ph_connecting">Connexion à Android Auto…</string>
+    <string name="aa_ph_start_server">Lancez le serveur de l\'unité principale dans Android Auto</string>
+    <string name="aa_ph_wait_frame">Android Auto : en attente d\'une image…</string>
+    <string name="aa_ph_lost">Android Auto déconnecté, reconnexion…</string>
+</resources>

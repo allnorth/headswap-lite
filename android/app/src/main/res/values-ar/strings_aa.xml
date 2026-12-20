@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_ph_connecting">جارٍ توصيل Android Auto…</string>
+    <string name="aa_ph_start_server">شغّل خادم الوحدة الرئيسية في Android Auto</string>
+    <string name="aa_ph_wait_frame">Android Auto: بانتظار إطار…</string>
+    <string name="aa_ph_lost">انقطع Android Auto، جارٍ إعادة الاتصال…</string>
+</resources>

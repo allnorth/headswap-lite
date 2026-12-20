@@ -18,16 +18,6 @@ interface TerminalSource {
     val isTerminated: Boolean
 }
 
-/** Optional source capability. A true result accepts an asynchronous request, not a hardware ACK. */
-interface DesktopPowerControl {
-    fun setPhoneScreenOff(off: Boolean): Boolean
-}
-
-/** Navigation belongs only to a currently attached desktop session. */
-interface DesktopNavigation {
-    fun showDesktop(): Boolean
-}
-
 /**
  * AA-сторона моста на время жизни СЕРВИСА, а не одной USB-сессии CarLife. Физический обрыв USB (EIO)
  * закрывает CarLife-сессию, но AA-сессия остаётся «тёплой» graceMs: если USB вернулся, новая
@@ -61,19 +51,6 @@ class BridgeHost(
     val isInGrace: Boolean get() = grace != null
 
     fun awaitTornDown(timeoutMs: Long): Boolean = tornDownLatch.await(timeoutMs, TimeUnit.MILLISECONDS)
-
-    /** Never create a source or apply a screen command to a retired / detached USB session. */
-    @Synchronized
-    fun setPhoneScreenOff(off: Boolean): Boolean {
-        if (!started || isDead || grace != null) return false
-        return (connector as? DesktopPowerControl)?.setPhoneScreenOff(off) ?: false
-    }
-
-    @Synchronized
-    fun showDesktop(): Boolean {
-        if (!started || isDead || grace != null) return false
-        return (connector as? DesktopNavigation)?.showDesktop() ?: false
-    }
 
     /** Новая CarLife-сессия: отменить grace, при первой - запустить AA. false = хост уже закрывается. */
     @Synchronized

@@ -15,7 +15,6 @@
     <string name="set_sound">Son</string>
     <string name="set_usb_audio_title">Son via Headswap</string>
     <string name="set_usb_audio_sub">Vers les haut-parleurs de la voiture par câble ou Wi-Fi. Désactivé : via Bluetooth</string>
-    <string name="set_usb_audio_desktop">Pour avoir le son du bureau, activez à nouveau l\'accès. D\'ici là, le son passe par Bluetooth</string>
     <string name="set_calls_title">Signaler les appels à l\'autoradio</string>
     <string name="set_calls_sub">Nécessite l\'autorisation « Téléphone » : Headswap détecte un appel entrant et le signale à la voiture, la musique est coupée pendant l\'appel</string>
 
@@ -47,8 +46,6 @@
     <string name="set_direct_desc">La vidéo d\'Android Auto est envoyée telle quelle à l\'autoradio. Les écrans larges sont rognés par l\'autoradio lui-même.</string>
     <string name="set_direct_plus">+ Latence, échauffement et consommation de batterie réduits</string>
     <string name="set_direct_minus">− La fréquence d\'images n\'est pas réglable</string>
-    <string name="set_desktop_fps_title">Fréquence d’images du bureau</string>
-    <string name="set_desktop_fps_note">S’applique à la prochaine connexion. « Auto » choisit 30 i/s sauf si l’autoradio demande moins.</string>
 
     <string name="set_resolution">Résolution vidéo</string>
     <string name="set_res_pick">Choisir la résolution</string>
@@ -64,13 +61,6 @@
 
     <string name="set_music_rate">Fréquence d\'échantillonnage de la musique</string>
     <string name="set_nav_prompts">Consignes de navigation</string>
-    <string name="set_pro">Yandex Pro</string>
-    <string name="set_pro_to_nav">Sons de Pro comme consignes</string>
-    <string name="set_pro_to_nav_sub">Les sons des commandes passent par le canal des consignes de navigation, par-dessus la musique atténuée. Sans effet avec «Ne pas atténuer la musique». S\'applique à la prochaine connexion</string>
-    <string name="set_pro_gain_100">Pro : sans amplification</string>
-    <string name="set_pro_gain_150">Pro : amplification ×1,5</string>
-    <string name="set_pro_gain_200">Pro : amplification ×2</string>
-    <string name="set_pro_gain_300">Pro : amplification ×3</string>
     <string name="set_music_rate_note">Fréquence plus basse : moins de charge sur la liaison USB et sur les autoradios peu puissants, mais qualité réduite. Auto : 48 kHz, 32 kHz pour les autoradios Hyundai CN7. S\'applique à la prochaine connexion.</string>
     <string name="set_fps">Fréquence d\'images</string>
     <string name="set_fps_note">S\'applique à la prochaine connexion. En transmission directe, la fréquence d\'images ne peut pas être modifiée.</string>
@@ -125,8 +115,6 @@
     <string name="apps_title">Applications pour regarder des vidéos</string>
     <string name="apps_hint_step1">Dans Android Auto, activez « Sources inconnues »</string>
     <string name="apps_hint_step2">Marque de la voiture : « Aucune marque »</string>
-    <string name="bm_banner_on">Lanceur activé</string>
-    <string name="bm_banner_off">Lanceur non activé</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Aide</string>
     <string name="set_sum_appearance">Langue : %1$s · thème : %2$s</string>
@@ -282,20 +270,8 @@
     <string name="car_value_keep">Inchangé</string>
     <string name="car_apply">Appliquer</string>
 
-    <!-- Bridge mode: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">Mode</string>
     <string name="bm_aa_note">L\'autoradio affiche Android Auto depuis votre téléphone.</string>
-    <string name="bm_own_launcher">Lanceur intégré</string>
-    <string name="bm_launcher_title">Choisissez un lanceur</string>
-    <string name="bm_hide_recents_title">Masquer Headswap des applis récentes</string>
-    <string name="bm_hide_recents_sub">Pas de carte à balayer par erreur. Ouvrez Headswap depuis son icône</string>
-    <string name="bm_auto_react_title">Rétablir l’activation</string>
-    <string name="bm_auto_react_sub">Activation perdue : Headswap se réactive à l’ouverture, sans Wi-Fi jusqu’au redémarrage. Débogage USB requis</string>
-    <string name="bm_need_13">Android 13+ requis</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">Activé</string>
-    <string name="bm_act_off">Non activé</string>
-    <string name="bm_act_lost">Accès perdu, activez à nouveau</string>
     <string name="about_title">À propos</string>
     <string name="about_note">Auteurs et licences</string>
     <string name="about_authors">Auteurs</string>

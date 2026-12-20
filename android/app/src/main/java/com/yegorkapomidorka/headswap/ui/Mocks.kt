@@ -55,9 +55,6 @@ object Mocks {
         StepId.CAR -> ctx.vbox()
         StepId.FIRST -> ctx.vbox(10).apply { addView(ctx.usbDialog(), lp(MATCH, WRAP)) }
         /** Шаг выбора режима рисует свои карточки (OnboardingScreen.renderMode), схемы нет. */
-        StepId.MODE -> ctx.vbox()
-        StepId.DEVMODE -> aboutPhone(ctx)
-        StepId.ACTIVATE -> developerOptions(ctx)
     }
 
     // --- окна Android Auto ---

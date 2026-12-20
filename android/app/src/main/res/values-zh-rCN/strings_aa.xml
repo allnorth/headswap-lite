@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_ph_connecting">正在连接 Android Auto…</string>
+    <string name="aa_ph_start_server">请在 Android Auto 中启动主机服务器</string>
+    <string name="aa_ph_wait_frame">Android Auto：正在等待画面…</string>
+    <string name="aa_ph_lost">Android Auto 已断开，正在重新连接…</string>
+</resources>

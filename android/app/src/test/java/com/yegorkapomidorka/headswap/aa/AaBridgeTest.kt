@@ -408,58 +408,6 @@ class AaBridgeCoreTest {
     }
 
     @Test
-    fun desktopCancelReleasesBothPointersAndStartsFreshGesture() {
-        val peer = FakePeer()
-        core.peer = peer
-        core.desktopInputEnabled = true
-        core.onCarlifeTouch(0, 100, 100)
-        core.onCarlifeTouch(261, 100, 100, 300, 300)
-        core.onCarlifeTouch(3, 0, 0)
-        assertEquals(Triple(3, 0, pts(0, 100, 100, 1, 300, 300)), peer.events.last())
-        core.onCarlifeTouch(3, 0, 0) // A second cancellation must not synthesize a contact.
-        assertEquals(3, peer.events.size)
-        core.onCarlifeTouch(0, 50, 60)
-        core.onCarlifeTouch(1, 50, 60)
-        assertEquals(Triple(0, 0, pts(0, 50, 60)), peer.events[3])
-        assertEquals(Triple(1, 0, pts(0, 50, 60)), peer.events[4])
-    }
-
-    @Test
-    fun desktopDetachCancelsContactsWithoutReplayingBufferedMoves() {
-        val peer = FakePeer()
-        core.peer = peer
-        core.desktopInputEnabled = true
-        core.touchDecimationProvider = { TouchDecimation.X2 }
-        core.onCarlifeTouch(0, 10, 10)
-        core.onCarlifeTouch(2, 11, 11)
-        core.onCarlifeTouch(2, 12, 12) // Buffered, not sent to the desktop yet.
-        core.onCarlifeClosed(FakeLink()) // Stale session must not cancel the current gesture.
-        assertEquals(2, peer.events.size)
-        core.onCarlifeClosed(link)
-        assertEquals(Triple(3, 0, pts(0, 11, 11)), peer.events.last())
-        core.attach(FakeLink())
-        core.onCarlifeTouch(0, 20, 20)
-        assertEquals(listOf(0, 2, 3, 0), peer.events.map { it.first })
-        assertEquals(Triple(0, 0, pts(0, 20, 20)), peer.events.last())
-    }
-
-    @Test
-    fun desktopCancelDropsPendingMovePacerTimer() {
-        val timers = FakeTimers()
-        val c = AaBridgeCore({ _, _ -> }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
-        val peer = FakePeer()
-        c.peer = peer
-        c.desktopInputEnabled = true
-        c.onHuStatistic("20082114") // Delphi smoothing queues the second move.
-        c.onCarlifeTouch(0, 10, 10)
-        c.onCarlifeTouch(2, 11, 11)
-        c.onCarlifeTouch(2, 12, 12)
-        c.onCarlifeTouch(3, 0, 0)
-        timers.advance(TouchBurstPacer.DEFAULT_INTERVAL_MS * 2)
-        assertEquals(listOf(0, 2, 3), peer.events.map { it.first })
-    }
-
-    @Test
     fun vwCns2DelphiSpreadsMoveBurst() {
         val timers = FakeTimers()
         val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
@@ -598,7 +546,7 @@ class AaBridgeCoreTest {
     }
 
     @Test
-    fun desktopHomeMappingIsOptInAndKeepsMainAndBackKeys() {
+    fun carLifeHomeStaysOnHuAndMainAndBackReachAa() {
         val peer = FakePeer()
         core.peer = peer
         core.onCarlifeHardKey(0x01) // CarLife HOME belongs to the HU in AA mode.
@@ -606,18 +554,14 @@ class AaBridgeCoreTest {
         core.onCarlifeHardKey(0x1E) // MAIN already maps to Android HOME.
         assertEquals(listOf(3), peer.keys.toList())
 
-        core.mapHomeKey = true
-        core.onCarlifeHardKey(0x01)
         core.onCarlifeHardKey(0x0E)
-        assertEquals(listOf(3, 3, 4), peer.keys.toList())
+        assertEquals(listOf(3, 4), peer.keys.toList())
 
-        core.mapHomeKey = false
         core.onCarlifeHardKey(0x01)
-        assertEquals(listOf(3, 3, 4), peer.keys.toList())
-        core.mapHomeKey = true
+        assertEquals(listOf(3, 4), peer.keys.toList())
         core.peer = null
-        core.onCarlifeHardKey(0x01) // Disconnected desktop must not crash or queue a stale key.
-        assertEquals(listOf(3, 3, 4), peer.keys.toList())
+        core.onCarlifeHardKey(0x01) // Disconnected bridge must not crash or queue a stale key.
+        assertEquals(listOf(3, 4), peer.keys.toList())
     }
 
     @Test
@@ -913,27 +857,6 @@ class AaBridgeAudioTest {
         c.onPhoneSpeech(active = false, nav = false)
         timers.advance(AssistantMusicHold.TAIL_MS)
         assertEquals(listOf(AaBridgeCore.KEYCODE_MEDIA_PAUSE, AaBridgeCore.KEYCODE_MEDIA_PLAY), peer.keys.toList())
-    }
-
-    @Test
-    fun btAudioDesktopAssistantPausesMediaSession() {
-        val timers = FakeTimers()
-        val c = AaBridgeCore({ l, _ -> logs.add(l) }, { timers.now }, audioSchedule = timers::schedule).also { it.attach(link) }
-        val calls = ArrayList<String>()
-        var playing = true
-        c.desktopMedia = object : DesktopMedia {
-            override fun isPlaying() = true                               // речь Алисы по USAGE_MEDIA - не довод
-            override fun sessionPlaying() = playing
-            override fun pause() { calls.add("pause"); playing = false }
-            override fun resume() { calls.add("resume"); playing = true }
-        }
-        c.audioViaHuProvider = { false }                                  // захват звука рабочего стола не идёт
-        c.assistantActive(true, "помощник рабочего стола")
-        c.onPhoneSpeech(active = true, nav = false)
-        c.onPhoneSpeech(active = false, nav = false)
-        c.assistantActive(false, "помощник рабочего стола")
-        timers.advance(AssistantMusicHold.TAIL_MS)
-        assertEquals(listOf("pause", "resume"), calls)
     }
 
     @Test
@@ -1695,49 +1618,6 @@ class AaBridgeAudioTest {
     }
 
     @Test
-    fun navChannelVrDoesNotSendVrOffWhileLauncherVoicePanelIsOpen() {
-        core.navChannelProvider = { NavChannel.VR }
-        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
-        core.onCarlifeStart()
-        core.desktopVoiceStatus(true)                                    // панель Алисы открыта: VR=1
-        core.onAudioStart(SPEECH)
-        core.onAudioData(SPEECH, pcm(640), 1)                            // подсказка при открытой панели: данные идут в VR как обычно
-        core.onAudioStop(SPEECH)
-        timers.advance(1500)
-        assertEquals(listOf("M4=1", "A5:0x50002", "A5:0x50003", "A5:0x50004"), link.events.toList())   // VR_STOP есть, VR=0 нет
-        assertTrue(logs.any { it.contains("VR=0 после подсказки не шлю: панель Алисы открыта") })
-        core.desktopVoiceStatus(false)                                   // VR=0 отправит закрытие панели
-        assertEquals(listOf(4 to 1, 4 to 0), link.modules.toList())
-        // панель закрыта - следующая подсказка снова снимает VR=0 сама
-        core.onAudioStart(SPEECH)
-        core.onAudioData(SPEECH, pcm(640), 2)
-        core.onAudioStop(SPEECH)
-        timers.advance(1500)
-        assertEquals(listOf(4 to 1, 4 to 0, 4 to 0), link.modules.toList())
-    }
-
-    @Test
-    fun desktopCoreSpeechViaNavChannelVrGoesToVrNotTts() {
-        core.micModeProvider = { MicMode.CAR }                           // как у desktop-core в BridgeService.createDesktopHost
-        core.phoneMic = null
-        core.desktopInputEnabled = true
-        core.navChannelProvider = { NavChannel.VR }
-        core.ttsPrerollProvider = { TtsPreroll.MS0 }                     // пре-ролл VR - в navVrPrerollSilenceBeforeSpeech
-        core.voiceChunkProvider = { VoiceChunk.DEFAULT }
-        core.onCarlifeStart()
-        val s = pcm(640, 5)                                              // 20 мс моно 16 кГц, как отдаёт NavPcmDownmix
-        core.onAudioStart(SPEECH)
-        core.onAudioData(SPEECH, s, 1)
-        core.onAudioData(SPEECH, s, 2)
-        core.onAudioStop(SPEECH)
-        timers.advance(1500)
-        assertEquals(listOf("A5:0x50002", "A5:0x50003", "A5:0x50003", "A5:0x50004", "M4=0"), link.events.toList())
-        assertTrue(link.audio.none { it.chan == 4 })                     // TTS не трогали
-        assertTrue(link.modules.none { it.first == 2 })                  // и NAVI тоже
-        assertArrayEquals(s, link.audio[1].payload)
-    }
-
-    @Test
     fun vwCns2DelphiDelaysFirstTtsInitAfterNaviAndKeepsSpeech() {
         val l = FakeLink()
         val c = AaBridgeCore({ m, _ -> logs.add(m) }, clockMs = { timers.now }, audioSchedule = timers::schedule).also { it.attach(l) }
@@ -1811,33 +1691,6 @@ class AaBridgeAudioTest {
         now += 600
         c.onCarlifeHardKey(0x21)
         assertEquals(listOf(AaBridgeCore.KEYCODE_SEARCH, AaBridgeCore.KEYCODE_SEARCH), peer.keys.toList())
-    }
-
-    @Test
-    fun desktopVoiceKeyGoesToPhoneAssistantNotShadowAa() {
-        var now = 1_000L
-        val c = AaBridgeCore({ l, _ -> logs.add(l) }, clockMs = { now })
-        val peer = FakePeer()
-        c.peer = peer                                                    // теневая AA рабочего стола
-        var launched = 0
-        c.phoneAssistant = { launched++ }
-        c.onCarlifeVoiceKey()                                            // MODULE_CONTROL VR=1 (Vezel)
-        now += 2
-        c.onCarlifeVoiceKey()                                            // дребезг глотаем
-        assertEquals(1, launched)
-        now += 600
-        c.onCarlifeHardKey(0x21)                                         // VR_START с руля
-        assertEquals(2, launched)
-        assertTrue(peer.keys.isEmpty())
-        c.peer = null
-        now += 600
-        c.onCarlifeVoiceKey()                                            // без AA тоже работает
-        assertEquals(3, launched)
-        c.phoneAssistant = null                                          // режим AA: снова KEYCODE_SEARCH
-        c.peer = peer
-        now += 600
-        c.onCarlifeVoiceKey()
-        assertEquals(listOf(AaBridgeCore.KEYCODE_SEARCH), peer.keys.toList())
     }
 
     @Test

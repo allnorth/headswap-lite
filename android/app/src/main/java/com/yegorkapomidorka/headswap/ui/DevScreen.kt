@@ -28,8 +28,6 @@ import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.launcher.LauncherModel
-import com.yegorkapomidorka.headswap.launcher.LauncherPrefs
 import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.CustomResError
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
@@ -39,9 +37,6 @@ import com.yegorkapomidorka.headswap.aa.MediaChunk
 import com.yegorkapomidorka.headswap.aa.TouchDecimation
 import com.yegorkapomidorka.headswap.aa.TtsPreroll
 import com.yegorkapomidorka.headswap.aa.VoiceChunk
-import com.yegorkapomidorka.headswap.dex.DexPrefs
-import com.yegorkapomidorka.headswap.dex.VdmDesktop
-import com.yegorkapomidorka.headswap.dex.VdmHostPolicy
 
 /** «Для разработчиков» (Dev.dc.html): отладочные флажки, кнопки, статус и живой лог (последние ~200 строк). */
 class DevScreen(host: MainActivity) : Screen(host) {
@@ -142,9 +137,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
         radioSection(body, R.string.dev_section_voice_chunk, R.string.dev_voice_chunk_note, VoiceChunk.values(), { it.titleRes }, { aa.voiceChunk }) { aa.voiceChunk = it }
         radioSection(body, R.string.dev_section_tts_preroll, R.string.dev_tts_preroll_note, TtsPreroll.values(), { it.titleRes }, { aa.ttsPreroll }) { aa.ttsPreroll = it }
         radioSection(body, R.string.dev_section_touch_decimation, R.string.dev_touch_decimation_note, TouchDecimation.values(), { it.titleRes }, { aa.touchDecimation }) { aa.touchDecimation = it }
-        body.addView(
-            group(listOf(row(c.getString(R.string.dev_volume_swipe_title), c.getString(R.string.dev_volume_swipe_sub), aa.volumeSwipe) { aa.volumeSwipe = it })),
-        )
         radioSection(body, R.string.dev_section_dup_down, R.string.dev_dup_down_note, DupDownFilter.values(), { it.titleRes }, { aa.dupDownFilter }) { aa.dupDownFilter = it }
         radioSection(body, R.string.dev_section_pause_heartbeat, R.string.dev_pause_heartbeat_note, PauseHeartbeat.values(), { it.titleRes }, { aa.pauseHeartbeat }) { aa.pauseHeartbeat = it }
 
@@ -160,21 +152,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
 
         body.addView(c.sectionTitle(c.getString(R.string.set_cert)))
         body.addView(certCard())
-
-        body.addView(c.sectionTitle(c.getString(R.string.dev_section_desktop)))
-        val desktopRows = mutableListOf(
-            row(c.getString(R.string.dev_hide_status_title), c.getString(R.string.dev_hide_status_sub),
-                LauncherPrefs(c).hideStatusBar) { LauncherModel.chooseHideStatusBar(c, it) },
-        )
-        // h1091, h1541: хост VirtualDevice на Android 16 включается вручную, на 17 он и так есть
-        if (VdmHostPolicy.optInAvailable(Build.VERSION.SDK_INT)) {
-            desktopRows += row(c.getString(R.string.dev_vdm_host_title), c.getString(R.string.dev_vdm_host_sub),
-                DexPrefs(c).vdmHostOnAndroid16) {
-                DexPrefs(c).vdmHostOnAndroid16 = it
-                VdmDesktop.hostOnAndroid16 = it
-            }
-        }
-        body.addView(group(desktopRows))
 
         body.addView(c.sectionTitle(c.getString(R.string.dev_section_actions)))
         val actions = listOf(
