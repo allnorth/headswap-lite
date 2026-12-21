@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Smoke ставится рядом с release: отдельная метка, чтобы не путать сборки на телефоне. -->
-    <string name="app_name" translatable="false">Headswap Lite</string>
-</resources>
