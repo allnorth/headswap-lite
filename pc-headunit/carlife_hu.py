@@ -13,7 +13,7 @@ Video goes to out/carlife_video.h264, the whole log to out/carlife_hu.log. Stand
 --pause-cycles N (with --pause-every S, --pause-for S) repeats VIDEO_ENCODER_PAUSE -> wait -> VIDEO_ENCODER_START and
 reports start->first frame, start->IDR and frames received during the pause.
 
---view also plays MEDIA/TTS on the PC speakers when the optional sounddevice module is installed (--mute turns it off).
+--view and --web also play MEDIA/TTS on the PC speakers when the optional sounddevice module is installed (--mute turns it off).
 --view opens a live window (tkinter + ffmpeg from PATH, see carlife_view.py): the bridge's video in real time, mouse clicks
 and drags go to the bridge as TOUCH_ACTION (pixels of the video), right click / Esc / BackSpace = hard key BACK, middle
 click / Home = hard key HOME. --size WxH is the screen size the HU asks for in VIDEO_ENCODER_INIT (default 1920x720).
@@ -635,7 +635,7 @@ class HeadUnit:
         # живое окно (--view): sink-и зовутся с нитей приёма и не должны блокировать; session_up - можно слать касания
         self.video_sink = None                      # callable(bytes): тело VIDEO_DATA
         self.size_sink = None                       # callable(w, h): размер из INIT_DONE моста
-        self.speakers: Speakers | None = None       # --view: MEDIA/TTS в динамики ПК (ставит main)
+        self.speakers: Speakers | None = None       # --view/--web: MEDIA/TTS в динамики ПК (ставит main)
         self.session_up = threading.Event()
         self.vfile = None
         self.t0 = 0.0
@@ -1305,12 +1305,15 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--pause-for", type=float, default=3.0, metavar="S",
                    help="--pause-cycles: seconds between PAUSE and START (default 3)")
     p.add_argument("--duration", type=float, default=None, metavar="N",
-                   help="stop N seconds after the bridge connects (default 120; unlimited with --view)")
-    p.add_argument("--view", action="store_true",
+                   help="stop N seconds after the bridge connects (default 120; unlimited with --view or --web)")
+    display = p.add_mutually_exclusive_group()
+    display.add_argument("--web", action="store_true", help="local browser viewer on 127.0.0.1")
+    p.add_argument("--web-port", type=int, default=8765, help="browser viewer port (default 8765)")
+    display.add_argument("--view", action="store_true",
                    help="live window: video from the bridge (needs ffmpeg in PATH), mouse = touches, right click/Esc/BackSpace = "
                         "BACK, middle click/Home = HOME; closing the window ends the session")
     p.add_argument("--mute", action="store_true",
-                   help="--view: do not play MEDIA/TTS on the PC speakers (playback needs the sounddevice module)")
+                   help="--view/--web: do not play MEDIA/TTS on the PC speakers (playback needs the sounddevice module)")
     p.add_argument("--view-scale", type=float, default=None, metavar="K",
                    help="--view: window scale (default: fit to the PC screen, at most 1.0); click coordinates are mapped back")
     p.add_argument("--hu", choices=tuple(HU_PROFILES), default="honda",
@@ -1325,6 +1328,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="15 s after the first video frame send a tap (DOWN+UP) at the centre")
     p.add_argument("--out", type=Path, default=HERE / "out", help="output directory (default pc-headunit/out)")
     a = p.parse_args(argv)
+    if not 1024 <= a.web_port <= 65535:
+        p.error("--web-port must be between 1024 and 65535")
     try:
         a.size = parse_size(a.size) if a.size else HU_PROFILES[a.hu]["size"]
     except ValueError as e:
@@ -1427,7 +1432,7 @@ def run_view(hu: HeadUnit, scale: float | None) -> int:
 
 def main(argv=None) -> int:
     a = parse_args(argv)
-    duration = a.duration if a.duration is not None else (float("inf") if a.view else 120.0)
+    duration = a.duration if a.duration is not None else (float("inf") if a.view or a.web else 120.0)
     hu = HeadUnit(Options(a.host, a.port, duration, a.no_auth, a.touch_test, a.out, transport=a.transport,
                           kill_chan=a.kill_chan, kill_after=a.kill_after, extra_data_socket=a.extra_data_socket,
                           discover=a.discover, beacon_port=a.beacon_port, bind_ip=a.bind_ip,
@@ -1435,10 +1440,17 @@ def main(argv=None) -> int:
                           video_kbps=a.video_kbps, dip_kbps=a.dip_kbps, dip_at=a.dip_at, dip_for=a.dip_for,
                           pause_cycles=a.pause_cycles, pause_every=a.pause_every, pause_for=a.pause_for,
                           size=a.size, hu=a.hu))
+    if (a.view or a.web) and not a.mute:
+        hu.speakers = Speakers(hu.log)
     if a.view:
-        if not a.mute:
-            hu.speakers = Speakers(hu.log)
         return run_view(hu, a.view_scale)
+    if a.web:
+        from carlife_web import run_browser
+        try:
+            return run_browser(hu, a.web_port, wheel_buttons(hu))
+        except (ImportError, OSError, RuntimeError) as exc:
+            print(f"Browser viewer: {exc}", file=sys.stderr)
+            return 2
     hu.run()
     return 0
 

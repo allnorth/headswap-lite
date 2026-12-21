@@ -15,7 +15,7 @@ out="$here/out/stand-$(date +%Y%m%d-%H%M%S)-$$"
 while (($#)); do
     case "$1" in
         --help|-h)
-            echo "Usage: stand.sh [--build] [--prepare-only] [--hu honda|mazda] [--size WxH] [--duration seconds] [--out dir] [--no-view] [-- emulator options]"
+            echo "Usage: stand.sh [--build] [--prepare-only] [--hu honda|mazda] [--size WxH] [--duration seconds] [--out dir] [--web|--no-view] [-- emulator options]"
             exit 0 ;;
         --build) build=true ;;
         --prepare-only) prepare=true ;;
@@ -23,6 +23,7 @@ while (($#)); do
         --size) size=${2:?Missing size}; shift ;;
         --duration) duration=${2:?Missing duration}; shift ;;
         --out) out=${2:?Missing directory}; shift ;;
+        --web) view=(--web) ;;
         --no-view) view=() ;;
         --) shift; break ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
