@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_ph_connecting">Подключаю Android Auto…</string>
+    <string name="aa_ph_start_server">Запустите сервер ГУ в Android Auto</string>
+    <string name="aa_ph_wait_frame">Android Auto: жду кадр…</string>
+    <string name="aa_ph_lost">Android Auto отключился, переподключаю…</string>
+</resources>

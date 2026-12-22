@@ -1462,7 +1462,6 @@ class AaMetaTest {
 
     // --- Honda: стрелки после SUBSCRIBE_START, перевзвод NAVI 0->1 ---
 
-
     // --- Honda (приборка/HUD): перевзвод NAVI 0->1 перед SHOW, NAVI отпускается после TTS ---
     private fun hondaRoute(honda: Boolean = true): Rig {
         val r = Rig()
@@ -1476,7 +1475,6 @@ class AaMetaTest {
         r.pumpSubscribe()
         return r
     }
-
 
     @Test
     fun hondaPeriodicAndManeuverShowDoNotRearm() {
@@ -1496,7 +1494,6 @@ class AaMetaTest {
         assertEquals("ни периодический SHOW, ни SHOW манёвра не перевзводят NAVI", listOf(1), r.link.navi())
         assertEquals(0, r.link.pendingSubscribe)
     }
-
 
     @Test
     fun hondaEmptyRoadGetsManeuverText() {
@@ -1544,7 +1541,6 @@ class AaMetaTest {
         assertEquals(0, r.link.pendingSubscribe)
     }
 
-
     @Test
     fun hondaNoSubscribeSendsAfterTimeout() {
         val r = Rig()
@@ -1561,7 +1557,6 @@ class AaMetaTest {
         assertEquals("и без перевзвода", listOf(1), r.link.navi())
     }
 
-
     @Test
     fun otherHuDoesNotWaitForSubscribe() {
         val r = Rig()
@@ -1572,7 +1567,6 @@ class AaMetaTest {
         r.core.onNavDistance(AaMeta.parseNavPosition(navPosition(540, 123))!!)
         assertEquals("не Honda: SHOW сразу", listOf(1), r.link.turns.map { it.action })
     }
-
 
     @Test
     fun hondaReshowRearmThenSubscribeShowsOnceNoLoop() {
@@ -1587,7 +1581,6 @@ class AaMetaTest {
         assertEquals(1, r.link.turns.last().action)
         assertEquals(0, r.link.pendingSubscribe)
     }
-
 
     @Test
     fun hondaSlowFirstTurnAfterRouteStartNoRearm() {
@@ -1608,7 +1601,6 @@ class AaMetaTest {
         assertEquals("NAVI=1 свежий, стрелок ещё не было: не перевзводим", listOf(1), r.link.navi())
     }
 
-
     @Test
     fun hondaReshowAfterSilenceRearmsNavi() {
         val r = hondaRoute()
@@ -1621,7 +1613,6 @@ class AaMetaTest {
         assertEquals("перед SHOW после тишины - NAVI 0->1", listOf(1, 0, 1), r.link.navi())
     }
 
-
     @Test
     fun otherHuReshowWithoutNaviRearm() {
         val r = hondaRoute(honda = false)
@@ -1630,7 +1621,6 @@ class AaMetaTest {
         assertEquals(1, r.link.turns.last().action)
         assertEquals("не Honda: MODULE_STATUS как раньше", listOf(1), r.link.navi())
     }
-
 
     @Test
     fun hondaRerouteWhileTtsHeldRearmsNavi() {
@@ -1645,140 +1635,6 @@ class AaMetaTest {
         r.pumpSubscribe()
         assertEquals(1, r.link.turns.last().action)
         assertEquals("перестроение: перед SHOW переход NAVI 0->1", listOf(1, 0, 1), r.link.navi())
-    }
-
-    private class FakeDesktopMedia(var playing: Boolean) : DesktopMedia {
-        val calls = ArrayList<String>()
-        override fun isPlaying() = playing
-        override fun pause() { calls.add("pause"); playing = false }
-        override fun resume() { calls.add("resume"); playing = true }
-    }
-
-    @Test
-    fun desktopMusicOffPausesPhonePlayerAndVezelMusicOnResumes() {
-        // Vezel (лог 2026-11-03): MUSIC=0 за секунду до обрыва USB при выключении машины
-        val r = Rig()
-        val media = FakeDesktopMedia(playing = true)
-        r.core.desktopMedia = media
-        r.core.onHuInfo("", "")
-        r.core.onHuStatistic("20832125")
-        r.start()
-        assertFalse(r.core.onCarlifeMusicControl(0))
-        r.core.onCarlifeMusicControl(0)
-        assertEquals("пауза один раз", listOf("pause"), media.calls)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals("хвост MEDIA не пересылаем", 0, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-
-        r.now += 500
-        assertTrue(r.core.onCarlifeMusicControl(1))
-        assertEquals(listOf("pause", "resume"), media.calls)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals("после MUSIC=1 MEDIA снова идёт", 1, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-    }
-
-    @Test
-    fun desktopMusicOffWhenNotPlayingReleasesOnPhonePlay() {
-        val r = Rig()
-        val media = FakeDesktopMedia(playing = false)
-        r.core.desktopMedia = media
-        r.start()
-        assertFalse(r.core.onCarlifeMusicControl(0))
-        assertTrue("не играл - паузу не шлём", media.calls.isEmpty())
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals(0, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-
-        // пользователь включил музыку на телефоне: MEDIA снова пересылаем
-        media.playing = true
-        r.now += AaBridgeCore.DESKTOP_RESUME_GUARD_MS
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertTrue(r.link.audio.count { it == CarlifeAudio.MEDIA_DATA } >= 1)
-        // MUSIC=1 у не-Vezel/G6S play не шлёт
-        assertTrue(media.calls.isEmpty())
-    }
-
-    private fun cn7CallRig(): Pair<Rig, FakeDesktopMedia> {
-        // h1049 (лог 17.11 14:27): звонок, MUSIC=0, плеер стоит; HFP 1 -> 3 -> 4, после звонка плеер заиграл сам
-        val r = Rig()
-        val media = FakeDesktopMedia(playing = false)
-        r.core.desktopMedia = media
-        r.core.onHuInfo("QTI", "sm6150_au for arm64", "wp_cn7cpe_cn")
-        r.start()
-        r.core.onHuBtHfpIndication(1)
-        assertFalse(r.core.onCarlifeMusicControl(0))
-        r.core.onHuBtHfpIndication(3)
-        r.now += AaBridgeCore.DESKTOP_RESUME_GUARD_MS
-        r.core.onHuBtHfpIndication(4)
-        media.playing = true
-        return r to media
-    }
-
-    @Test
-    fun cn7AfterCallWaitsForHuMusicOn() {
-        val (r, _) = cn7CallRig()
-        r.now += 100
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals("сразу после звонка MEDIA сами не шлём", 0, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-        r.now += 700
-        r.core.onCarlifeMusicControl(1)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals("ГУ вернула MUSIC=1 - MEDIA идёт", 1, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-    }
-
-    @Test
-    fun cn7AfterCallFallsBackWithoutHuMusicOn() {
-        val (r, _) = cn7CallRig()
-        r.now += AaBridgeCore.CN7_CALL_HOLD_MS
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertTrue("MUSIC=1 не пришёл - как раньше, MEDIA шлём сами", r.link.audio.count { it == CarlifeAudio.MEDIA_DATA } >= 1)
-    }
-
-    @Test
-    fun cn7CallHoldOnlyOnCn7() {
-        val r = Rig()
-        val media = FakeDesktopMedia(playing = false)
-        r.core.desktopMedia = media
-        r.start()
-        r.core.onHuBtHfpIndication(1)
-        r.core.onCarlifeMusicControl(0)
-        r.core.onHuBtHfpIndication(4)
-        media.playing = true
-        r.now += AaBridgeCore.DESKTOP_RESUME_GUARD_MS
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertTrue("не CN7 - поведение прежнее", r.link.audio.count { it == CarlifeAudio.MEDIA_DATA } >= 1)
-    }
-
-    @Test
-    fun desktopTailAfterOurPauseStaysDroppedWithinGuard() {
-        val r = Rig()
-        val media = FakeDesktopMedia(playing = true)
-        r.core.desktopMedia = media
-        r.start()
-        r.core.onCarlifeMusicControl(0)
-        media.playing = true                       // плеер ещё доигрывает хвост
-        r.now += AaBridgeCore.DESKTOP_RESUME_GUARD_MS - 1
-        r.core.onAudioData(M.CH_AUDIO_MEDIA, ByteArray(640), 0)
-        assertEquals(0, r.link.audio.count { it == CarlifeAudio.MEDIA_DATA })
-    }
-
-    @Test
-    fun desktopPlayerShowsTrackWithoutMusicModuleStatus() {
-        // h1054: трек плеера рабочего стола -> MEDIA_INFO, но MODULE_STATUS MUSIC им не управляем (его ведёт звук рабочего стола)
-        val r = Rig()
-        r.core.usbAudioEnabled = false
-        r.start()
-        r.core.onDesktopMediaStatus(AaMediaStatus(null, "ru.yandex.music", null, null, null, null))
-        r.core.onMediaMetadata(AaMediaMetadata("Song", "Artist", null, null, null, 200, null))
-        assertTrue("на паузе трек не показываем", r.link.infos.isEmpty())
-        r.core.onDesktopMediaStatus(AaMediaStatus(AaMeta.STATE_PLAYING, "ru.yandex.music", 5, null, null, null))
-        assertEquals(1, r.link.infos.size)
-        assertEquals("Song", r.link.infos[0].song)
-        assertEquals("ru.yandex.music#1", r.link.infos[0].source)
-        assertTrue(r.link.progress.isNotEmpty())
-        r.core.onDesktopMediaStatus(AaMediaStatus(AaMeta.STATE_PAUSED, "ru.yandex.music", 6, null, null, null))
-        assertTrue("MUSIC от плеера рабочего стола не шлём", r.link.modules.none { it.first == CarlifeAudio.MODULE_MUSIC })
     }
 
     @Test

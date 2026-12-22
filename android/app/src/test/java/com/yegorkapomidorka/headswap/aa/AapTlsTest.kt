@@ -14,7 +14,8 @@ import java.io.InputStream
  */
 object TestAssets {
     val opener: (String) -> InputStream = { path ->
-        val f = listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
+        val fixtures = System.getenv("HEADSWAP_TEST_CERTS")
+        val f = if (fixtures != null) File(fixtures, path.removePrefix("aa/")) else listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
         Assume.assumeTrue("AA certs missing, see README", f != null)
         FileInputStream(f!!)
     }

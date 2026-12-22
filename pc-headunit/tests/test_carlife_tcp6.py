@@ -8,6 +8,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -263,3 +264,14 @@ def test_tcp6_kill_chan_bridge_does_not_close_others():
     assert res["closed_others_after"] is None and res["kill_chan"] == "VIDEO"
     assert "did NOT close" in res["stop_reason"]
     assert "bridge did NOT close others within 1 s" in (out / "carlife_hu.log").read_text(encoding="utf-8")
+
+
+def test_local_shutdown_after_kill_is_not_a_peer_disconnect():
+    hu = C.HeadUnit(C.Options(transport="tcp6", kill_chan="VIDEO"))
+    hu.killed = True
+    hu.kill_at = time.monotonic()
+    hu.finish("timeout")
+    # shutdown() разблокирует recv() остальных каналов уже после остановки сессии.
+    hu.peer_gone(C.CH_TOUCH, "EOF")
+    assert hu.closed_others_after is None
+    assert hu.stop_reason == "timeout"

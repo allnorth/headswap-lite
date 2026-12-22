@@ -2,9 +2,9 @@
 
     python -m pytest autotest/scenarios -v                  # прогон
     python -m pytest autotest/scenarios -v --update-refs    # переснять эталоны
-    python -m pytest autotest/scenarios -v --no-prepare     # телефон уже подготовлен stand.ps1 -PrepareOnly
+    python -m pytest autotest/scenarios -v --no-prepare     # телефон уже подготовлен stand.sh --prepare-only
 
-Один стенд на весь прогон; перед каждым сценарием - кнопка «Домой». Тест, в котором создан эталон, помечается
+Один стенд на весь прогон. Тест, в котором создан эталон, помечается
 skipped («эталон создан»), а не passed: новый эталон надо глазами посмотреть в autotest/refs.
 """
 from __future__ import annotations
@@ -26,9 +26,9 @@ from autotest.strings import LANGS   # noqa: E402
 def pytest_addoption(parser):
     g = parser.getgroup("stand")
     g.addoption("--update-refs", action="store_true", help="переснять эталоны")
-    g.addoption("--no-prepare", action="store_true", help="не звать stand.ps1 -PrepareOnly")
+    g.addoption("--no-prepare", action="store_true", help="не звать stand.sh --prepare-only")
     g.addoption("--hu", default="honda", choices=["honda", "mazda"])
-    g.addoption("--size", default="", help="WxH экрана ГУ (по умолчанию как в stand.ps1)")
+    g.addoption("--size", default="", help="WxH экрана ГУ (по умолчанию как в stand.sh)")
     g.addoption("--stand-out", default="", help="каталог отчёта (по умолчанию out/autotest-<время>)")
     g.addoption("--animations", action="store_true", help="не выключать анимации Android на время прогона")
     g.addoption("--lang", default="ru", help=f"языки через запятую ({','.join(LANGS)}) или all")
@@ -67,7 +67,6 @@ def stand_session(request, lang):
 def stand(stand_session, request):
     s = stand_session
     s.act(f"=== {request.node.nodeid}")
-    s.home()
     request.node._stand_created_before = len(s.created)
     yield s
 

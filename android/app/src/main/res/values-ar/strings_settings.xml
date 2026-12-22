@@ -15,7 +15,6 @@
     <string name="set_sound">الصوت</string>
     <string name="set_usb_audio_title">الصوت عبر Headswap</string>
     <string name="set_usb_audio_sub">إلى مكبرات السيارة عبر الكابل أو Wi-Fi. عند الإيقاف: عبر Bluetooth</string>
-    <string name="set_usb_audio_desktop">للحصول على صوت سطح المكتب، فعّل الوصول مرة أخرى. حتى ذلك الحين يُشغَّل الصوت عبر Bluetooth</string>
     <string name="set_calls_title">إبلاغ شاشة السيارة بالمكالمات</string>
     <string name="set_calls_sub">يتطلب إذن «الهاتف»: يعلم Headswap بالمكالمة الواردة ويبلغ بها السيارة، ويُكتم صوت الموسيقى أثناء المكالمة</string>
 
@@ -47,8 +46,6 @@
     <string name="set_direct_desc">يصل فيديو Android Auto إلى شاشة السيارة كما هو. وتقصّ الشاشة نفسها الشاشات العريضة.</string>
     <string name="set_direct_plus">+ تأخير وحرارة واستهلاك بطارية أقل</string>
     <string name="set_direct_minus">− معدل الإطارات غير قابل للتعديل</string>
-    <string name="set_desktop_fps_title">معدل إطارات سطح المكتب</string>
-    <string name="set_desktop_fps_note">يُطبق عند الاتصال التالي. يختار «تلقائي» 30 إطارًا/ث ما لم تطلب الشاشة أقل.</string>
 
     <string name="set_resolution">دقة الفيديو</string>
     <string name="set_res_pick">اختر الدقة</string>
@@ -64,13 +61,6 @@
 
     <string name="set_music_rate">معدل عيّنات الموسيقى</string>
     <string name="set_nav_prompts">تنبيهات الملاحة</string>
-    <string name="set_pro">Yandex Pro</string>
-    <string name="set_pro_to_nav">أصوات Pro كتنبيهات ملاحة</string>
-    <string name="set_pro_to_nav_sub">تُرسل أصوات الطلبات عبر قناة تنبيهات الملاحة فوق الموسيقى المخفّضة. لا يعمل مع «عدم خفض الموسيقى». يُطبّق عند الاتصال التالي</string>
-    <string name="set_pro_gain_100">Pro: بدون تضخيم</string>
-    <string name="set_pro_gain_150">Pro: تضخيم ×1.5</string>
-    <string name="set_pro_gain_200">Pro: تضخيم ×2</string>
-    <string name="set_pro_gain_300">Pro: تضخيم ×3</string>
     <string name="set_music_rate_note">معدل أقل: حمل أقل على اتصال USB وعلى شاشات السيارة الضعيفة، لكن الجودة أقل. تلقائي: 48 كيلوهرتز، و32 كيلوهرتز لشاشات Hyundai CN7. يُطبَّق عند الاتصال التالي.</string>
     <string name="set_fps">معدل الإطارات</string>
     <string name="set_fps_note">يُطبَّق عند الاتصال التالي. في التمرير المباشر لا يمكن تغيير معدل الإطارات.</string>
@@ -125,8 +115,6 @@
     <string name="apps_title">تطبيقات مشاهدة الفيديو</string>
     <string name="apps_hint_step1">في Android Auto فعّل «المصادر غير المعروفة»</string>
     <string name="apps_hint_step2">ماركة السيارة — «بلا ماركة»</string>
-    <string name="bm_banner_on">المشغّل مفعّل</string>
-    <string name="bm_banner_off">المشغّل غير مفعّل</string>
     <string name="set_mode">الوضع</string>
     <string name="set_help">المساعدة</string>
     <string name="set_sum_appearance">اللغة: %1$s · السمة: %2$s</string>
@@ -194,8 +182,6 @@
     <string name="navch_vr_sub">تتوقف الموسيقى مؤقتًا أثناء حديث الملاحة أو المساعد الصوتي</string>
     <string name="navch_tts">خفض الموسيقى</string>
     <string name="navch_tts_sub">تنخفض الموسيقى أثناء حديث الملاحة، وتتوقف مؤقتًا أثناء حديث المساعد الصوتي</string>
-    <string name="navch_mix">عدم خفض الموسيقى</string>
-    <string name="navch_mix_sub">لا تنخفض الموسيقى أثناء حديث الملاحة، وتتوقف مؤقتًا أثناء حديث المساعد الصوتي. يجب ألا يخفض تطبيق الملاحة الموسيقى بنفسه: في Yandex Navigator اضبط التنبيهات على «عدم تغيير أي شيء»؛ لا يعمل مع خرائط Google</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">إيقاف</string>
@@ -208,8 +194,6 @@
     <string name="fps_15_sub">أخف لشاشات السيارة الضعيفة والاتصال</string>
     <string name="fps_30_title">30 FPS</string>
     <string name="fps_30_sub">أكثر سلاسة، لكنه أثقل</string>
-    <string name="fps_60_title">60 FPS</string>
-    <string name="fps_60_sub">معدل إطارات أعلى؛ يتطلب هاتفًا وشاشة سيارة قادرين على ذلك</string>
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">لاسلكي</string>
@@ -271,20 +255,8 @@
     <string name="car_value_keep">دون تغيير</string>
     <string name="car_apply">تطبيق</string>
 
-    <!-- Bridge mode: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">الوضع</string>
     <string name="bm_aa_note">تعرض شاشة السيارة Android Auto من هاتفك.</string>
-    <string name="bm_own_launcher">مشغّل خاص</string>
-    <string name="bm_launcher_title">اختر المشغّل</string>
-    <string name="bm_hide_recents_title">إخفاء Headswap من التطبيقات الأخيرة</string>
-    <string name="bm_hide_recents_sub">لا توجد بطاقة لسحبها عن طريق الخطأ. افتح Headswap من أيقونته</string>
-    <string name="bm_auto_react_title">استعادة التفعيل</string>
-    <string name="bm_auto_react_sub">إذا فُقد التفعيل، يُفعَّل Headswap تلقائيًا عند فتحه، دون Wi-Fi حتى إعادة التشغيل. يتطلب تصحيح USB</string>
-    <string name="bm_need_13">يتطلب Android 13+</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">مفعّل</string>
-    <string name="bm_act_off">غير مفعّل</string>
-    <string name="bm_act_lost">فُقد الوصول، فعّله مرة أخرى</string>
     <string name="about_title">حول التطبيق</string>
     <string name="about_note">المؤلفون والتراخيص</string>
     <string name="about_authors">المؤلفون</string>
@@ -301,4 +273,106 @@
     <string name="pause_heartbeat_off">متوقف</string>
     <string name="car_vw_golf_8_r_line">Volkswagen Golf 8 R-Line</string>
     <string name="car_vw_tayron_gte_2020">Volkswagen Tayron GTE 2020 (MIB 2.5)</string>
+
+    <string name="set_video_range_title">نطاق الألوان</string>
+    <string name="set_video_range_auto">تلقائي</string>
+    <string name="set_video_range_limited">محدود</string>
+    <string name="set_video_range_full">كامل</string>
+    <string name="set_video_range_note">التلقائي يستخدم النطاق المحدود (16–235) مع إعدادات Honda CR-V 2026 / CR-V 2026 Hybrid، ويُبقي البث السابق لغيرها من السيارات. الخيار اليدوي ينطبق على أي سيارة. يسري عند الاتصال التالي.</string>
+    <string name="box_connecting">الجهاز: جارٍ المصادقة…</string>
+    <string name="box_connected">تم الاتصال بالجهاز (%1$s)</string>
+    <string name="box_failed">فشل الجهاز: %1$s</string>
+    <string name="wl_choose_title">اختر طريقة الاتصال</string>
+    <string name="wl_mode_label">طريقة الاتصال</string>
+    <string name="wl_change">تغيير</string>
+    <string name="wl_mode_p2p">Wi-Fi Direct</string>
+    <string name="wl_mode_p2p_sub">السيارة تتصل بالهاتف عبر البلوتوث. مثال: Mazda</string>
+    <string name="wl_mode_cw">واي فاي السيارة</string>
+    <string name="wl_mode_cw_sub">السيارة تشارك شبكة الواي فاي والهاتف ينضم إليها. مثال: Volkswagen</string>
+    <string name="wl_mode_hotspot">نقطة الاتصال في الهاتف</string>
+    <string name="wl_mode_hotspot_sub">الهاتف يشارك شبكة الواي فاي والسيارة تتصل بها</string>
+    <string name="wl_mode_box">جهاز في منفذ USB</string>
+    <string name="wl_mode_box_sub">مُحوِّل يُركَّب في منفذ USB بالسيارة بدلًا من الكابل</string>
+    <string name="wl_cable_title">الكابل أولًا</string>
+    <string name="wl_cable_sub">صِل كابلًا ليتحوّل Headswap إلى USB فورًا</string>
+    <string name="wl_setup_title">الإعداد مرة واحدة</string>
+    <string name="wl_p2p_s1">صِل الهاتف ببلوتوث السيارة</string>
+    <string name="wl_p2p_s2">شغّل Wi-Fi وأوقف نقطة الاتصال</string>
+    <string name="wl_p2p_s3">اختر السيارة</string>
+    <string name="wl_hs_s1">شغّل نقطة الاتصال على الهاتف</string>
+    <string name="wl_hs_s2">صِل السيارة بها عبر Wi-Fi</string>
+    <string name="wl_box_s1">صِل الصندوق بمنفذ USB في السيارة</string>
+    <string name="wl_box_s2">اتصل بالصندوق عبر بلوتوث</string>
+    <string name="wl_box_s4">اختر الصندوق</string>
+    <string name="wl_box_aa_hint">أوقف Android Auto اللاسلكي: من إعدادات Android Auto اضغط ⋮ وأوقف “Wireless Android Auto”، وإلا سيستحوذ على الصندوق ›</string>
+    <string name="wl_box_pick">اختر الصندوق</string>
+    <string name="wl_forget">نسيان</string>
+    <string name="wl_row_car">تم تذكّر السيارة</string>
+    <string name="wl_row_net">تم تذكّر الشبكة</string>
+    <string name="wl_row_box">تم تذكّر الصندوق</string>
+    <string name="wl_cw_ssid_label">اسم شبكة السيارة</string>
+    <string name="wl_cw_pass_label">كلمة المرور</string>
+    <string name="wl_t_waiting">بانتظار السيارة</string>
+    <string name="wl_t_connected">متصل</string>
+    <string name="wl_t_connecting">جارٍ الاتصال</string>
+    <string name="wl_t_hotspot_off">نقطة الاتصال مطفأة</string>
+    <string name="wl_t_no_box_wifi">لا يوجد Wi-Fi للجهاز</string>
+    <string name="wl_t_box_wait">بانتظار الجهاز</string>
+    <string name="wl_t_box_auto">الاتصال تلقائيًا</string>
+    <string name="wl_st_bt_car">بلوتوث السيارة</string>
+    <string name="wl_st_wifi_direct">Wi-Fi مباشر</string>
+    <string name="wl_st_join_cw">الانضمام إلى Wi-Fi السيارة</string>
+    <string name="wl_st_hotspot">نقطة الاتصال</string>
+    <string name="wl_st_hotspot_on">نقطة الاتصال مفعّلة</string>
+    <string name="wl_st_off">مطفأ</string>
+    <string name="wl_st_car_in_net">السيارة على شبكة الهاتف</string>
+    <string name="wl_st_bt_box">بلوتوث الجهاز</string>
+    <string name="wl_st_wifi_box">Wi-Fi الجهاز</string>
+    <string name="wl_st_car_live">السيارة متصلة</string>
+    <string name="wl_btn_connect">اتصال</string>
+    <string name="wl_btn_hotspot_on">تشغيل نقطة الاتصال</string>
+    <string name="wl_btn_open_wifi">فتح Wi-Fi</string>
+    <string name="wl_btn_stop">إيقاف</string>
+    <string name="wl_box_sflash">تثبيت النظام على الجهاز</string>
+    <string name="wl_box_flash">تثبيت الجهاز</string>
+    <string name="wl_box_already">تم تثبيت الجهاز</string>
+    <string name="wl_box_restore">استعادة برنامج الجهاز الأصلي</string>
+    <string name="wl_row_flashed">تمت برمجة الجهاز · %1$s</string>
+    <string name="wl_row_flashed_noname">تمت برمجة الجهاز</string>
+    <string name="fl_no_permission">بدون إذنَي “الأجهزة القريبة” و“الشبكة المحلية” لا يمكن برمجة الجهاز</string>
+    <string name="fl_t_search">جارٍ البحث عن الجهاز</string>
+    <string name="fl_t_search_sub">زوّد الجهاز بالطاقة عبر أي منفذ USB</string>
+    <string name="fl_st_downloaded">تم تنزيل البرنامج · GitHub</string>
+    <string name="fl_st_join">جارٍ الاتصال بشبكة Wi-Fi الخاصة بالجهاز</string>
+    <string name="fl_found">تم العثور على الجهاز · %1$s</string>
+    <string name="fl_found_noname">تم العثور على الجهاز</string>
+    <string name="fl_t_confirm">برمجة الجهاز؟</string>
+    <string name="fl_confirm_sub">سيتوقف CarPlay عن العمل. يمكنك استعادته في أي وقت عبر استعادة البرنامج الأصلي.</string>
+    <string name="fl_btn_flash">برمجة</string>
+    <string name="fl_t_confirm_stock">استعادة البرنامج الأصلي؟</string>
+    <string name="fl_confirm_stock_sub">سيعود الجهاز إلى حالته الأصلية، ولن يعمل Headswap من خلاله.</string>
+    <string name="fl_btn_restore">استعادة</string>
+    <string name="fl_t_flashing">جارٍ البرمجة</string>
+    <string name="fl_flashing_sub">لا تفصل الجهاز</string>
+    <string name="fl_st_upload">جارٍ الإرسال إلى الجهاز %1$d%%</string>
+    <string name="fl_st_install">جارٍ التثبيت</string>
+    <string name="fl_st_reboot">جارٍ إعادة التشغيل</string>
+    <string name="fl_t_fail_upload">لم يصل البرنامج</string>
+    <string name="fl_fail_upload_sub">لم يتأثر الجهاز. تحقق من تشغيله وأعد المحاولة.</string>
+    <string name="fl_btn_retry">أعد المحاولة</string>
+    <string name="fl_t_fail_net">لم يتم تنزيل برنامج التشغيل</string>
+    <string name="fl_fail_net_sub">يحتاج الهاتف إلى الإنترنت. لم يتأثر الجهاز.</string>
+    <string name="fl_t_wrong">الجهاز غير مدعوم</string>
+    <string name="fl_wrong_sub">برنامج التشغيل مخصص فقط لجهاز بشريحة AK3918AN أو AX1800M مع برنامج Suding. لم يُمَس هذا الجهاز.</string>
+    <string name="fl_col_need">المطلوب</string>
+    <string name="fl_col_this">هذا الجهاز</string>
+    <string name="fl_row_chip">الشرائح</string>
+    <string name="fl_row_fw">برنامج التشغيل</string>
+    <string name="fl_row_ver">الإصدار</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">لا استجابة</string>
+    <string name="fl_btn_close">إغلاق</string>
+    <string name="fl_t_lost">لم يعد الجهاز</string>
+    <string name="fl_lost_sub">تمت كتابة برنامج التشغيل، لكن الجهاز لم يظهر بعد إعادة التشغيل. افصله من USB وأعد توصيله.</string>
+    <string name="fl_btn_recheck">تحقق مرة أخرى</string>
 </resources>

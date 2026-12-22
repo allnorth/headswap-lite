@@ -31,14 +31,6 @@ class AaPrefs(ctx: Context) {
         get() = MediaChunk.parse(sp.getString("mediaChunk", MediaChunk.DEFAULT.name))
         set(v) = sp.edit().putString("mediaChunk", v.name).apply()
 
-    /**
-     * Задержка видео на время воспроизведения в лаунчере, мс (0 = выкл). ГУ играет звук со своим буфером; 500 подобрано
-     * на Vezel и стоит у всех (ADR 0088). Мост читает на каждый кадр.
-     */
-    var videoDelayMs: Int
-        get() = sp.getInt("videoDelayMs", DEFAULT_VIDEO_DELAY_MS)
-        set(v) = sp.edit().putInt("videoDelayMs", v).apply()
-
     /** Размер пакета речи в CarLife (имя VoiceChunk, по умолчанию Авто; эксперимент, не входит в пресеты авто). Мост читает на каждый пакет. */
     var voiceChunk: VoiceChunk
         get() = VoiceChunk.parse(sp.getString("voiceChunk", VoiceChunk.DEFAULT.name))
@@ -49,20 +41,10 @@ class AaPrefs(ctx: Context) {
         get() = TtsPreroll.parse(sp.getString("ttsPreroll", TtsPreroll.DEFAULT.name))
         set(v) = sp.edit().putString("ttsPreroll", v.name).apply()
 
-    /** «Подсказки навигатора» (имя NavChannel VR/TTS/MIX, по умолчанию TTS, ADR 0071; не входит в пресеты авто). */
+    /** «Подсказки навигатора» (имя NavChannel VR/TTS, по умолчанию TTS, ADR 0071; не входит в пресеты авто). */
     var navChannel: NavChannel
         get() = NavChannel.parse(sp.getString("navChannel", NavChannel.DEFAULT.name))
         set(v) = sp.edit().putString("navChannel", v.name).apply()
-
-    /** Яндекс Про (ru.yandex.taximeter) на рабочем столе в канал подсказок, как навигаторы. Читается при старте захвата. */
-    var proToNav: Boolean
-        get() = sp.getBoolean("proToNav", true)
-        set(v) = sp.edit().putBoolean("proToNav", v).apply()
-
-    /** Усиление звука Яндекс Про в канале подсказок, %: 100, 150, 200, 300. 100 = одним миксом с навигаторами. */
-    var proGain: Int
-        get() = sp.getInt("proGain", 200)
-        set(v) = sp.edit().putInt("proGain", v).apply()
 
     /** Прореживание MOVE тача (имя TouchDecimation, по умолчанию Выкл; эксперимент, не входит в пресеты авто). Мост читает на каждое событие. */
     var touchDecimation: TouchDecimation
@@ -78,14 +60,6 @@ class AaPrefs(ctx: Context) {
     var pauseHeartbeat: PauseHeartbeat
         get() = PauseHeartbeat.parse(sp.getString("pauseHeartbeat", PauseHeartbeat.DEFAULT.name))
         set(v) = sp.edit().putString("pauseHeartbeat", v.name).apply()
-
-    /**
-     * Режим моста (ключ BridgeMode, по умолчанию Android Auto): сырое сохранённое значение, на Android ниже 13 оно
-     * может быть DESKTOP - применяемый режим даёт [BridgeMode.effective]. Читается один раз на подключение.
-     */
-    var bridgeMode: BridgeMode
-        get() = BridgeMode.parse(sp.getString("bridgeMode", BridgeMode.DEFAULT.key))
-        set(v) = sp.edit().putString("bridgeMode", v.key).apply()
 
     /**
      * Свой IDR раз в 2 с в прямом проброске (IdrSplice, ADR 0005), раздел для разработчиков. По умолчанию включён;
@@ -215,11 +189,6 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("micVrStatus", true)
         set(v) = sp.edit().putBoolean("micVrStatus", v).apply()
 
-    /** Рабочий стол: громкость двумя пальцами у правого края. На Honda Vezel 20832125 включена всегда. */
-    var volumeSwipe: Boolean
-        get() = sp.getBoolean("volumeSwipe", false)
-        set(v) = sp.edit().putBoolean("volumeSwipe", v).apply()
-
     /** Сообщать ГУ о звонках (TelephonyManager -> MODULE_STATUS PHONE + TELE_STATE); по умолчанию выкл. Читается на подключение. */
     var callsToHu: Boolean
         get() = sp.getBoolean("callsToHu", false)
@@ -300,7 +269,6 @@ class AaPrefs(ctx: Context) {
         }
 
     companion object {
-        const val DEFAULT_VIDEO_DELAY_MS = 500
         const val DEFAULT_CUSTOM_W = 1920
         const val DEFAULT_CUSTOM_H = 720
     }

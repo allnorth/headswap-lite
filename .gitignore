@@ -35,9 +35,10 @@ local.properties
 # редакторы, ОС, инструменты
 .idea/
 .vscode/
-Thumbs.db
-desktop.ini
 .claude/
 /research/
-# метки проверенных APK (verify-apk.ps1), по ним хук пускает деплой
+# локальные результаты проверки APK
 /.release/
+.local/
+/.venv-headswap/
+/android/app/src/main/assets/aa/

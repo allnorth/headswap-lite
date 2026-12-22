@@ -13,7 +13,6 @@
     <string name="set_sound">Звук</string>
     <string name="set_usb_audio_title">Звук через Headswap</string>
     <string name="set_usb_audio_sub">В динамики машины по кабелю или Wi-Fi. Выключено — по Bluetooth</string>
-    <string name="set_usb_audio_desktop">Для звука на рабочем столе повторите активацию доступа. Пока звук идёт по Bluetooth</string>
     <string name="set_calls_title">Сообщать ГУ о звонках</string>
     <string name="set_calls_sub">Нужно разрешение «Телефон»: Headswap узнаёт о входящем и сообщает машине, музыка на время звонка глушится</string>
 
@@ -45,8 +44,6 @@
     <string name="set_direct_desc">Видео АА уходит в ГУ как есть. Широкие экраны ГУ обрезает сама, без телефона.</string>
     <string name="set_direct_plus">+ Меньше задержка, нагрев и расход батареи</string>
     <string name="set_direct_minus">− Частота кадров не регулируется</string>
-    <string name="set_desktop_fps_title">Частота кадров рабочего стола</string>
-    <string name="set_desktop_fps_note">Применится при следующем подключении. «Авто» выбирает 30 fps, если ГУ не просит меньше.</string>
     <string name="set_video_range_title">Цветовой диапазон</string>
     <string name="set_video_range_auto">Авто</string>
     <string name="set_video_range_limited">Ограниченный</string>
@@ -67,13 +64,6 @@
 
     <string name="set_music_rate">Частота музыки</string>
     <string name="set_nav_prompts">Подсказки навигатора</string>
-    <string name="set_pro">Яндекс Про</string>
-    <string name="set_pro_to_nav">Звуки Про как подсказки</string>
-    <string name="set_pro_to_nav_sub">Звуки заказов идут на ГУ каналом подсказок навигатора, поверх приглушённой музыки. Не действует при «Не приглушать музыку». Применится при следующем подключении</string>
-    <string name="set_pro_gain_100">Про: без усиления</string>
-    <string name="set_pro_gain_150">Про: усиление ×1,5</string>
-    <string name="set_pro_gain_200">Про: усиление ×2</string>
-    <string name="set_pro_gain_300">Про: усиление ×3</string>
     <string name="set_music_rate_note">Ниже частота — меньше нагрузка на USB и слабое ГУ, но хуже качество. Авто: 48 кГц, для ГУ Hyundai CN7 — 32 кГц. Применится при следующем подключении.</string>
     <string name="set_fps">Частота кадров</string>
     <string name="set_fps_note">Применится при следующем подключении. В прямом пробросе частота не регулируется.</string>
@@ -128,8 +118,6 @@
     <string name="apps_title">Приложения для просмотра видео</string>
     <string name="apps_hint_step1">В Android Auto включите «Неизвестные источники»</string>
     <string name="apps_hint_step2">Марка автомобиля — «Без марки»</string>
-    <string name="bm_banner_on">Лаунчер активирован</string>
-    <string name="bm_banner_off">Лаунчер не активирован</string>
     <string name="set_mode">Режим</string>
     <string name="set_help">Помощь</string>
     <string name="set_sum_appearance">Язык: %1$s · тема: %2$s</string>
@@ -197,8 +185,6 @@
     <string name="navch_vr_sub">Музыка на паузе, пока говорит навигатор или голосовой ассистент</string>
     <string name="navch_tts">Приглушать музыку</string>
     <string name="navch_tts_sub">Музыка приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент</string>
-    <string name="navch_mix">Не приглушать музыку</string>
-    <string name="navch_mix_sub">Музыка не приглушается, пока говорит навигатор, на паузе, пока говорит голосовой ассистент. Навигатор не должен приглушать музыку сам: в Яндекс Навигаторе — «При оповещениях: ничего не менять», с Google Картами не работает</string>
 
     <!-- Прореживание тача (TouchDecimation) -->
     <string name="tdec_off">Выкл</string>
@@ -220,8 +206,6 @@
     <string name="fps_15_sub">Легче для слабых ГУ и канала</string>
     <string name="fps_30_title">30 кадров/с</string>
     <string name="fps_30_sub">Плавнее, но тяжелее</string>
-    <string name="fps_60_title">60 кадров/с</string>
-    <string name="fps_60_sub">Повышенная частота; нужна поддержка телефона и магнитолы</string>
 
     <!-- Беспровод (ветка B) -->
     <string name="wl_title">По воздуху</string>
@@ -341,20 +325,8 @@
     <string name="car_value_keep">Без изменений</string>
     <string name="car_apply">Применить</string>
 
-    <!-- Режим моста: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">Режим</string>
     <string name="bm_aa_note">Магнитола показывает Android Auto с телефона.</string>
-    <string name="bm_own_launcher">Свой лаунчер</string>
-    <string name="bm_launcher_title">Выберите лаунчер</string>
-    <string name="bm_hide_recents_title">Скрыть Headswap из Недавних</string>
-    <string name="bm_hide_recents_sub">Карточку не смахнуть случайно. Открывать по значку</string>
-    <string name="bm_auto_react_title">Восстанавливать активацию</string>
-    <string name="bm_auto_react_sub">Слетела — Headswap активируется сам при открытии, до перезагрузки и без Wi-Fi. Нужна «Отладка по USB»</string>
-    <string name="bm_need_13">Нужен Android 13+</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">Активировано</string>
-    <string name="bm_act_off">Не активировано</string>
-    <string name="bm_act_lost">Доступ потерян, активируйте заново</string>
     <string name="about_title">О приложении</string>
     <string name="about_note">Авторы и лицензии</string>
     <string name="about_authors">Авторы</string>

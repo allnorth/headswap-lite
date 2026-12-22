@@ -9,8 +9,11 @@ import java.io.File
  * Читает все файлы SharedPreferences приложения, новые настройки попадают сами. Пароли, токены и nonce не пишутся.
  */
 object SettingsDump {
-    /** Служебные файлы, не настройки: трассы падений, ответы на подсказки диагноста, кэш найденного обновления. */
-    private val SKIP_FILES = setOf("crashlog", "diag_feedback", "update")
+    // Do not read old activation, launcher or updater data when upgrading in place.
+    private val SKIP_FILES = setOf(
+        "crashlog", "diag_feedback", "update", "headswap_activation",
+        "headswap_phone_activation", "headswap_launcher", "headswap_dex",
+    )
     /** Пароли, SSID, ключи в лог не пишутся (инвариант ARCHITECTURE.md, «Логи»): только задан/пусто. */
     private val SECRET = Regex("(?i)pass|ssid|token|nonce|secret|psk")
     private const val VALUE_MAX = 120
@@ -28,7 +31,7 @@ object SettingsDump {
 
     /** Строка на файл: «НАСТРОЙКИ aa: key=value, …», файлы и ключи по алфавиту. */
     fun lines(files: Map<String, Map<String, *>>): List<String> =
-        files.toSortedMap().filterValues { it.isNotEmpty() }.map { (file, kv) ->
+        files.filterKeys { it !in SKIP_FILES }.toSortedMap().filterValues { it.isNotEmpty() }.map { (file, kv) ->
             "НАСТРОЙКИ $file: " + kv.toSortedMap().entries.joinToString(", ") { (k, v) -> "$k=${value(k, v)}" }
         }
 

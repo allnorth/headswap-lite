@@ -100,12 +100,6 @@
     <string name="mock_loc_use_sub">Les applications disposant de cette autorisation peuvent accéder à votre position.</string>
     <string name="mock_usb_question">Ouvrir Headswap pour gérer l\'accessoire USB ?</string>
     <string name="mock_usb_default">Utiliser par défaut pour cet accessoire USB</string>
-    <string name="mock_dev_title">Options pour les développeurs</string>
-    <string name="mock_dev_wifi">Débogage sans fil</string>
-    <string name="mock_dev_pair">Associer l\'appareil avec un code d\'association</string>
-    <string name="mock_about_title">À propos du téléphone</string>
-    <string name="mock_about_build">Numéro de build</string>
-    <string name="mock_about_build_sub">sur Xiaomi : « Version d\'OS »</string>
     <string name="mock_cancel">Annuler</string>
     <string name="mock_ok">OK</string>
 

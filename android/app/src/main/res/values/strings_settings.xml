@@ -13,7 +13,6 @@
     <string name="set_sound">Sound</string>
     <string name="set_usb_audio_title">Sound through Headswap</string>
     <string name="set_usb_audio_sub">To the car speakers over cable or Wi-Fi. Off: over Bluetooth</string>
-    <string name="set_usb_audio_desktop">To get desktop sound, activate access again. Until then sound goes over Bluetooth</string>
     <string name="set_calls_title">Tell the head unit about calls</string>
     <string name="set_calls_sub">Needs the “Phone” permission: Headswap learns about an incoming call and tells the car, music is muted for the call</string>
 
@@ -45,8 +44,6 @@
     <string name="set_direct_desc">Android Auto video goes to the head unit as is. Wide screens are cropped by the head unit itself.</string>
     <string name="set_direct_plus">+ Lower latency, heat and battery drain</string>
     <string name="set_direct_minus">− Frame rate is not adjustable</string>
-    <string name="set_desktop_fps_title">Desktop frame rate</string>
-    <string name="set_desktop_fps_note">Applies on the next connection. Auto picks 30 fps unless the head unit asks for less.</string>
     <string name="set_video_range_title">Color range</string>
     <string name="set_video_range_auto">Auto</string>
     <string name="set_video_range_limited">Limited</string>
@@ -67,13 +64,6 @@
 
     <string name="set_music_rate">Music sample rate</string>
     <string name="set_nav_prompts">Navigation prompts</string>
-    <string name="set_pro">Yandex Pro</string>
-    <string name="set_pro_to_nav">Pro sounds as navigation prompts</string>
-    <string name="set_pro_to_nav_sub">Order sounds go to the head unit prompts channel and play over the muted music. Not with «Don\'t mute music». Applies on the next connection</string>
-    <string name="set_pro_gain_100">Pro: no boost</string>
-    <string name="set_pro_gain_150">Pro: boost ×1.5</string>
-    <string name="set_pro_gain_200">Pro: boost ×2</string>
-    <string name="set_pro_gain_300">Pro: boost ×3</string>
     <string name="set_music_rate_note">Lower rate: less load on the USB link and weak head units, but lower quality. Auto: 48 kHz, 32 kHz for Hyundai CN7 head units. Applies on the next connection.</string>
     <string name="set_fps">Frame rate</string>
     <string name="set_fps_note">Applies on the next connection. In direct passthrough the frame rate cannot be changed.</string>
@@ -128,8 +118,6 @@
     <string name="apps_title">Apps for watching video</string>
     <string name="apps_hint_step1">In Android Auto, turn on “Unknown sources”</string>
     <string name="apps_hint_step2">Car make is “No make”</string>
-    <string name="bm_banner_on">Launcher activated</string>
-    <string name="bm_banner_off">Launcher not activated</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Help</string>
     <string name="set_sum_appearance">Language: %1$s · theme: %2$s</string>
@@ -197,8 +185,6 @@
     <string name="navch_vr_sub">Music pauses while navigation or the voice assistant speaks</string>
     <string name="navch_tts">Lower music</string>
     <string name="navch_tts_sub">Music is lowered while navigation speaks and pauses while the voice assistant speaks</string>
-    <string name="navch_mix">Don\'t lower music</string>
-    <string name="navch_mix_sub">Music stays at full volume while navigation speaks and pauses while the voice assistant speaks. The navigator must not lower the music itself: in Yandex Navigator set alerts to change nothing; does not work with Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Off</string>
@@ -220,8 +206,6 @@
     <string name="fps_15_sub">Lighter for weak head units and the link</string>
     <string name="fps_30_title">30 fps</string>
     <string name="fps_30_sub">Smoother, but heavier</string>
-    <string name="fps_60_title">60 fps</string>
-    <string name="fps_60_sub">Higher frame-rate target; requires capable phone and head unit</string>
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">Wireless</string>
@@ -341,23 +325,9 @@
     <string name="car_value_keep">Unchanged</string>
     <string name="car_apply">Apply</string>
 
-    <!-- Bridge mode: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">Mode</string>
     <string name="bm_aa" translatable="false">Android Auto</string>
-    <string name="bm_desktop" translatable="false">Headswap Desktop</string>
     <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
-    <string name="bm_own_launcher">Own launcher</string>
-    <string name="bm_launcher_title">Choose a launcher</string>
-    <string name="bm_hide_recents_title">Hide Headswap from Recents</string>
-    <string name="bm_hide_recents_sub">No card to swipe away by accident. Open Headswap from its icon</string>
-    <string name="bm_auto_react_title">Restore activation</string>
-    <string name="bm_auto_react_sub">If activation is lost, Headswap activates again when opened, without Wi-Fi until a reboot. Needs USB debugging on</string>
-    <string name="bm_launcher_own" translatable="false">Headswap</string>
-    <string name="bm_need_13">Android 13+ required</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">Activated</string>
-    <string name="bm_act_off">Not activated</string>
-    <string name="bm_act_lost">Access lost, activate again</string>
     <string name="about_title">About</string>
     <string name="about_note">Authors and licenses</string>
     <string name="about_authors">Authors</string>

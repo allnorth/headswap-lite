@@ -13,7 +13,6 @@
     <string name="set_sound">声音</string>
     <string name="set_usb_audio_title">通过 Headswap 播放声音</string>
     <string name="set_usb_audio_sub">通过数据线或 Wi-Fi 输出到车载扬声器。关闭后：通过蓝牙播放</string>
-    <string name="set_usb_audio_desktop">要在桌面模式下通过 Headswap 播放声音，请重新激活访问权限。在此之前，声音通过蓝牙播放</string>
     <string name="set_calls_title">向车机通报通话</string>
     <string name="set_calls_sub">需要“电话”权限：Headswap 会获知来电并通知车机，通话期间音乐会静音</string>
 
@@ -45,8 +44,6 @@
     <string name="set_direct_desc">Android Auto 的视频原样传给车机。宽屏画面由车机自行裁切。</string>
     <string name="set_direct_plus">+ 延迟更低，发热和耗电更少</string>
     <string name="set_direct_minus">− 无法调整帧率</string>
-    <string name="set_desktop_fps_title">桌面帧率</string>
-    <string name="set_desktop_fps_note">下次连接时生效。“自动”会选择 30 fps，除非车机要求更低。</string>
 
     <string name="set_resolution">视频分辨率</string>
     <string name="set_res_pick">选择分辨率</string>
@@ -62,13 +59,6 @@
 
     <string name="set_music_rate">音乐采样率</string>
     <string name="set_nav_prompts">导航提示</string>
-    <string name="set_pro">Yandex Pro</string>
-    <string name="set_pro_to_nav">Pro 提示音作为导航提示</string>
-    <string name="set_pro_to_nav_sub">订单提示音经导航提示通道播放，压在降低的音乐之上。选择「不降低音乐」时无效。下次连接时生效</string>
-    <string name="set_pro_gain_100">Pro：不放大</string>
-    <string name="set_pro_gain_150">Pro：放大 ×1.5</string>
-    <string name="set_pro_gain_200">Pro：放大 ×2</string>
-    <string name="set_pro_gain_300">Pro：放大 ×3</string>
     <string name="set_music_rate_note">采样率越低，USB 链路和性能较弱的车机负担越小，但音质也越低。自动：48 kHz，现代 CN7 车机使用 32 kHz。下次连接时生效。</string>
     <string name="set_fps">帧率</string>
     <string name="set_fps_note">下次连接时生效。直通模式下无法更改帧率。</string>
@@ -123,8 +113,6 @@
     <string name="apps_title">观看视频的应用</string>
     <string name="apps_hint_step1">在 Android Auto 中开启“未知来源”</string>
     <string name="apps_hint_step2">汽车品牌设为“不选品牌”</string>
-    <string name="bm_banner_on">桌面已激活</string>
-    <string name="bm_banner_off">桌面未激活</string>
     <string name="set_mode">模式</string>
     <string name="set_help">帮助</string>
     <string name="set_sum_appearance">语言：%1$s · 主题：%2$s</string>
@@ -192,8 +180,6 @@
     <string name="navch_vr_sub">导航或语音助手说话时音乐暂停</string>
     <string name="navch_tts">降低音乐音量</string>
     <string name="navch_tts_sub">导航说话时降低音乐音量，语音助手说话时音乐暂停</string>
-    <string name="navch_mix">不降低音乐音量</string>
-    <string name="navch_mix_sub">导航说话时音乐音量不变，语音助手说话时音乐暂停。导航应用本身不能降低音乐音量：在 Yandex 导航中将提示设置为“不做任何更改”；Google 地图不支持</string>
 
     <!-- 触摸抽样（TouchDecimation） -->
     <string name="tdec_off">关闭</string>
@@ -215,8 +201,6 @@
     <string name="fps_15_sub">对性能较弱的车机和链路更轻松</string>
     <string name="fps_30_title">30 帧/秒</string>
     <string name="fps_30_sub">更流畅，但负载更高</string>
-    <string name="fps_60_title">60 帧/秒</string>
-    <string name="fps_60_sub">更高的帧率目标；需要手机和车机性能足够强</string>
 
     <!-- 无线（B 分支） -->
     <string name="wl_title">无线</string>
@@ -333,20 +317,8 @@
     <string name="car_value_keep">保持不变</string>
     <string name="car_apply">应用</string>
 
-    <!-- 桥接模式：Android Auto / Headswap Desktop（SettingsSection.MODE） -->
     <string name="bm_title">模式</string>
     <string name="bm_aa_note">车机显示手机上的 Android Auto。</string>
-    <string name="bm_own_launcher">自带桌面</string>
-    <string name="bm_launcher_title">选择桌面</string>
-    <string name="bm_hide_recents_title">在最近任务中隐藏 Headswap</string>
-    <string name="bm_hide_recents_sub">没有卡片可误划掉。从图标打开 Headswap</string>
-    <string name="bm_auto_react_title">自动恢复激活</string>
-    <string name="bm_auto_react_sub">激活丢失时，打开 Headswap 会自动重新激活，重启前无需 Wi-Fi。需开启 USB 调试</string>
-    <string name="bm_need_13">需要 Android 13 及以上</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">已激活</string>
-    <string name="bm_act_off">未激活</string>
-    <string name="bm_act_lost">访问权限已失效，请重新激活</string>
     <string name="about_title">关于</string>
     <string name="about_note">作者和许可证</string>
     <string name="about_authors">作者</string>

@@ -20,9 +20,6 @@ import android.widget.Toast
 import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
-import com.yegorkapomidorka.headswap.aa.BridgeMode
-import com.yegorkapomidorka.headswap.dex.DexPrefs
-import com.yegorkapomidorka.headswap.dex.PhoneActivation
 import com.yegorkapomidorka.headswap.link.car.CarAutoStart
 import com.yegorkapomidorka.headswap.link.car.CarPairing
 import com.yegorkapomidorka.headswap.link.diag.NetProbe
@@ -39,9 +36,7 @@ import com.yegorkapomidorka.headswap.ui.SettingsSectionScreen
 import com.yegorkapomidorka.headswap.ui.StepId
 import com.yegorkapomidorka.headswap.ui.UiPrefs
 import com.yegorkapomidorka.headswap.ui.Upgrade30Notice
-import com.yegorkapomidorka.headswap.ui.Upgrade40Notice
 import com.yegorkapomidorka.headswap.ui.UpgradeNotice
-import com.yegorkapomidorka.headswap.update.Updater
 
 /**
  * Единственная activity: хранит стек экранов (главный, настройки, для разработчиков, онбординг) и принимает команды intent
@@ -100,14 +95,11 @@ class MainActivity : Activity() {
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
         if (savedInstanceState == null && !hadCmd && !fromUsb) {
             val prefs = UiPrefs(this)
-            // «Свой лаунчер» есть с Android 13: ниже окно про него не нужно, флаг ставим сразу
-            if (!BridgeMode.desktopSupported(Build.VERSION.SDK_INT)) prefs.v40NoticeShown = true
-            when (UpgradeNotice.onLaunch(prefs.onboardingDone, prefs.v30NoticeShown, prefs.a11yNoticeShown, prefs.v40NoticeShown)) {
+            when (UpgradeNotice.onLaunch(prefs.onboardingDone, prefs.v30NoticeShown, prefs.a11yNoticeShown)) {
                 UpgradeNotice.Launch.ONBOARDING -> {
                     showOnboarding()
                     prefs.a11yNoticeShown = true         // новичок узнает всё из онбординга, окна ему не нужны
                     prefs.v30NoticeShown = true
-                    prefs.v40NoticeShown = true
                 }
                 UpgradeNotice.Launch.NOTICE_30 -> {
                     prefs.v30NoticeShown = true          // одного показа достаточно, даже если смахнули
@@ -116,10 +108,6 @@ class MainActivity : Activity() {
                 UpgradeNotice.Launch.NOTICE -> {
                     prefs.a11yNoticeShown = true         // одного показа достаточно, даже если смахнули
                     UpgradeNotice.show(this)
-                }
-                UpgradeNotice.Launch.NOTICE_40 -> {
-                    prefs.v40NoticeShown = true          // одного показа достаточно, даже если смахнули
-                    Upgrade40Notice.show(this)
                 }
                 UpgradeNotice.Launch.NONE -> {}
             }
@@ -142,19 +130,7 @@ class MainActivity : Activity() {
         resumed = true
         current()?.onShow()
         handler.post(refresh)
-        Updater.maybeCheck(this)
-        applyHideFromRecents()
-        PhoneActivation.maybeAutoReactivate(this)
         CarAutoStart.onOpen(this)
-    }
-
-    /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
-    fun applyHideFromRecents() {
-        // тумблер на экране «Режим» в обоих режимах (Егор 30.11: для AA тоже актуально)
-        val hide = DexPrefs(this).hideFromRecents
-        getSystemService(ActivityManager::class.java).appTasks
-            .firstOrNull { it.taskInfo?.taskId == taskId }
-            ?.setExcludeFromRecents(hide)
     }
 
     override fun onPause() {
@@ -199,21 +175,6 @@ class MainActivity : Activity() {
         if (requestCode == CarPairing.REQ_CAR_PAIR) {
             CarPairing.onResult(this, resultCode, data)
             current()?.onActivityResultDone()
-        }
-        if (requestCode == REQ_WALLPAPER) {
-            val uri = data?.data
-            if (resultCode != RESULT_OK || uri == null) return
-            val app = applicationContext
-            // тексты - до потока: язык приложения только у activity, у applicationContext он системный
-            val done = getString(R.string.l_wallpaper_set)
-            val failed = getString(R.string.l_wallpaper_failed)
-            Thread({
-                val ok = com.yegorkapomidorka.headswap.launcher.WallpaperImport.run(app, uri)
-                handler.post {
-                    if (ok) com.yegorkapomidorka.headswap.launcher.LauncherModel.setCustomWallpaper(app)
-                    Toast.makeText(app, if (ok) done else failed, Toast.LENGTH_SHORT).show()
-                }
-            }, "headswap-wallpaper").start()
         }
     }
 
@@ -294,8 +255,7 @@ class MainActivity : Activity() {
         val cmd = intent?.getStringExtra(EXTRA_CMD)
         if (intent != null && cmd != null) {
             intent.removeExtra(EXTRA_CMD)        // не повторять команду при пересоздании activity
-            // MainActivity экспортирован: в release чужое приложение не должно гнать отладочные команды; свои (лаунчер) идут из RELEASE_CMDS
-            if (!BuildConfig.DEBUG && cmd !in RELEASE_CMDS) {
+            if (!BuildConfig.DEBUG) {
                 AppLog.i("команда из intent отклонена (release): $cmd")
                 return
             }
@@ -306,21 +266,6 @@ class MainActivity : Activity() {
                 // проба локальной сети для беспровода: маяк UDP 7999, ответчик 8999 (--ei seconds N --es to <ip>)
                 "net_probe" -> NetProbe.run(this, intent.getIntExtra("seconds", 20), intent.getStringExtra("to"))
                 "net_perm" -> requestLocalNetwork()
-                // кнопка «Открыть запрос на телефоне» карточки «Телефон» лаунчера Headswap Desktop
-                "phone_card_perm" -> {
-                    val ask = com.yegorkapomidorka.headswap.launcher.PhoneController.PERMISSIONS.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                    if (ask.isNotEmpty()) requestPermissions(ask.toTypedArray(), REQ_PHONE_CARD)
-                }
-                // первый голосовой поиск лаунчера: геолокация - центр поиска навигатора (VoiceSearch)
-                "voice_geo_perm" -> if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), REQ_VOICE_GEO)
-                // «Галерея» в обоях стола лаунчера: системный выбор фото на экране телефона
-                "wallpaper_pick" -> try {
-                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_WALLPAPER)
-                } catch (e: Exception) {
-                    AppLog.i("обои: выбор фото не открылся: ${e.javaClass.simpleName}")
-                    Toast.makeText(this, R.string.l_wallpaper_failed, Toast.LENGTH_LONG).show()
-                }
                 "open_aa" -> Actions.openAaSettings(this)
                 // автостарт беспровода без Bluetooth машины: то же, что ACL_CONNECTED / ACL_DISCONNECTED выбранной машины
                 "car_auto" -> startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B_AUTO))
@@ -341,36 +286,8 @@ class MainActivity : Activity() {
                     showOnboarding(rerun = true, startAt = step)
                 }
                 "checklist" -> { toHome(); showOnboarding(checklist = true) }
-                "update_check" -> Updater.check(this, manual = true)      // проверить релиз на GitHub сейчас, не дожидаясь интервала
                 "a11y_notice" -> UpgradeNotice.show(this)      // окно «Отказ от спецвозможностей» принудительно, флаг не трогает
                 "v30_notice" -> Upgrade30Notice.show(this)     // окно «Прямой проброс видео» (3.0) принудительно, флаг не трогает
-                "v40_notice" -> Upgrade40Notice.show(this)     // окно «Свой лаунчер на магнитоле» (4.0) принудительно, флаг не трогает
-                "shadow_nav" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this)   // ПРОБНИК: AA-сессия без видео ради навигации
-                "shadow_nav_video" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                "shadow_nav_off" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.stop()
-                "shadow_proj" -> {                             // ПРОБНИК: экран AA в окне навигатора
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = true
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
-                "shadow_proj_off" -> {
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = false
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
-                "car_host", "car_host_off" -> {                // свой хост Car App для навигатора: вкл (по умолчанию) / окном
-                    com.yegorkapomidorka.headswap.carapp.CarAppHost.enabled = cmd == "car_host"
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
-                "car_click" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.click(intent.getIntExtra("i", -1))
-                "car_back" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.back()
-                "car_navigate" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.newIntent(  // --es geo geo:54.7,20.5
-                    Intent(com.yegorkapomidorka.headswap.carapp.RouteIntent.ACTION_NAVIGATE, android.net.Uri.parse(intent.getStringExtra("geo") ?: "")))
-                "car_scale" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.setScale(intent.getFloatExtra("v", 1f)) // dpi навигатора × v
-                "car_night" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.setNight(   // --es v yes|no|app
-                    when (intent.getStringExtra("v")) { "yes" -> true; "no" -> false; else -> null })
-                "car_dump" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.dumpTemplates = intent.getBooleanExtra("on", true)
-                "shadow_dump" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.dump()
-                "shadow_tap" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.tap(intent.getIntExtra("x", 0), intent.getIntExtra("y", 0))
                 "theme" -> {                                   // --es mode system|light|medium|dark
                     AppTheme.set(this, intent.getStringExtra("mode") ?: AppTheme.SYSTEM)
                     recreate()
@@ -398,13 +315,7 @@ class MainActivity : Activity() {
         private const val REQ_PHONE_STATE = 40      // 38 - диалог CDM (CarPairing), 39 - BLUETOOTH_CONNECT
 
         /** adb shell am start -n com.yegorkapomidorka.headswap/.MainActivity --es cmd aa_selftest */
-        private const val REQ_WALLPAPER = 43        // 42 - PhoneActivationBlock
         const val EXTRA_CMD = "cmd"
-        /** Команды, которые приложение шлёт себе само (LauncherActions); остальные - только debug/smoke. */
-        private val RELEASE_CMDS = setOf("phone_card_perm", "wallpaper_pick", "voice_geo_perm")
-        private const val REQ_VOICE_GEO = 44
-        /** Разрешения карточки «Телефон» лаунчера; тот же код, что SettingsScreen.REQ_PHONE_CARD. */
-        const val REQ_PHONE_CARD = 41
         private const val STATE_SCREENS = "screens"
 
         /** Все поля аксессуара одной строкой. Серийник без разрешения на аксессуар бросает SecurityException. */

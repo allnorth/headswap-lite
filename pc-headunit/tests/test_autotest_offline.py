@@ -1,4 +1,4 @@
-"""Автотесты стенда без телефона: поиск фраз в словах OCR, сравнение кадров, поиск иконки, Windows OCR на кириллице."""
+"""Автотесты стенда без телефона: поиск фраз в словах OCR, сравнение кадров, поиск иконки, Tesseract на кириллице."""
 import sys
 from pathlib import Path
 
@@ -67,8 +67,9 @@ def test_strings_all_langs():
     assert format_android("%1$s из %2$d, %%", "а", 3) == "а из 3, %"
     for lang in LANGS:
         R = Strings(lang)
-        assert R.l_sec_look and R.l_settings and R("l_music_idle")
-    assert Strings("ru").l_sec_look == "Вид" and Strings("en").l_sec_look == "Look"
+        assert R.aa_ph_connecting and R.aa_ph_start_server and R("aa_ph_wait_frame") and R.aa_ph_lost
+    assert Strings("ru").aa_ph_connecting == "Подключаю Android Auto…"
+    assert Strings("en").aa_ph_connecting == "Connecting Android Auto…"
 
 
 def test_find_order_top_to_bottom():
@@ -112,18 +113,24 @@ def test_find_image():
     assert C.find_image(frame(), icon) is None
 
 
-def test_windows_ocr_cyrillic():
-    pytest.importorskip("winrt.windows.media.ocr")
-    pytest.importorskip("PIL")
+def test_tesseract_ocr_cyrillic():
     from PIL import Image, ImageDraw, ImageFont
-    from autotest.ocr import WinOcr
-    try:
-        ocr = WinOcr("ru")
-    except RuntimeError as e:
-        pytest.skip(str(e))
+    from autotest.ocr import TesseractOcr
+    ocr = TesseractOcr("ru")
     img = Image.new("RGB", (1280, 200), (20, 20, 24))
     ImageDraw.Draw(img).text((40, 60), "Настройки   Яндекс Навигатор", fill=(240, 240, 240),
-                             font=ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 36))
-    ws = ocr.read(np.array(img))
-    assert find_in(ws, "настройки")
-    assert find_in(ws, "Яндекс Навигатор")
+                             font=ImageFont.truetype("DejaVuSans.ttf", 36))
+    frame = np.array(img)
+    words = ocr.read(frame)
+    assert find_in(words, "настройки")
+    assert find_in(words, "Яндекс Навигатор")
+    cropped = ocr.read(frame, (20, 40, 760, 120))
+    assert find_in(cropped, "настройки")
+    assert all(40 <= word.center[0] < 780 and 60 < word.center[1] < 140 for word in cropped)
+    assert ocr.read(frame, (2000, 0, 50, 50)) == []
+
+
+@pytest.mark.parametrize("lang", ["en", "ru", "fr", "ar", "zh-CN"])
+def test_stand_ocr_language(lang):
+    from autotest.ocr import TesseractOcr
+    TesseractOcr(lang)

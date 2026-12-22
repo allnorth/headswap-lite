@@ -11,7 +11,7 @@
     python carlife_hu.py --duration 600          # в одном окне
     python aoa_host.py                           # в другом
 
-Windows: нужен WinUSB на интерфейсе аксессуара (Zadig, устройство 18D1:2D01 Interface 0)
+Linux: нужен доступ к USB-интерфейсу аксессуара 18D1:2D01
 и libusb (pip install pyusb libusb-package).
 """
 import argparse
@@ -95,7 +95,7 @@ def main():
             if dev is not None:
                 break
         if dev is None:
-            sys.exit("устройство не вернулось в режиме аксессуара (на Windows — драйвер WinUSB через Zadig?)")
+            sys.exit("устройство не вернулось в режиме аксессуара")
     log(f"аксессуар {dev.idVendor:04x}:{dev.idProduct:04x}")
     ep_in, ep_out = endpoints(dev)
     log(f"bulk in 0x{ep_in.bEndpointAddress:02x}, out 0x{ep_out.bEndpointAddress:02x}")

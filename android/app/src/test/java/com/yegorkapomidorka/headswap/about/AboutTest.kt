@@ -25,7 +25,7 @@ class AboutTest {
     }
 
     @Test fun titleShowsVersionOnlyWhenKnown() {
-        assertEquals("Kadb 2.1.5", About.licenses.first { it.name == "Kadb" }.title)
+        assertEquals("Test 1.2", About.licenses.first().copy(name = "Test", version = "1.2").title)
         assertEquals("Golos Text", About.licenses.first { it.name == "Golos Text" }.title)
     }
 }

@@ -35,7 +35,6 @@
     <string name="diag_none_text">The log did not show the cause. Send the log to the developers — we will look into it and add a hint.</string>
 
     <string name="diag_old_version">Worth updating Headswap: a lot has been fixed already.</string>
-    <string name="diag_old_update">Update</string>
 
     <string name="diag_act_open_aa">Open Android Auto</string>
     <string name="diag_act_video">Video settings</string>
@@ -47,6 +46,5 @@
     <string name="diag_act_hotspot">Hotspot</string>
     <string name="diag_act_bluetooth">Bluetooth</string>
     <string name="diag_act_onboarding">Run setup again</string>
-    <string name="diag_act_update">Check for update</string>
     <string name="diag_act_share_log">Send log</string>
 </resources>

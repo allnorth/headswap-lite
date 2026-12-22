@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_ph_connecting">Connecting Android Auto…</string>
+    <string name="aa_ph_start_server">Start the head unit server in Android Auto</string>
+    <string name="aa_ph_wait_frame">Android Auto: waiting for a frame…</string>
+    <string name="aa_ph_lost">Android Auto disconnected, reconnecting…</string>
+</resources>

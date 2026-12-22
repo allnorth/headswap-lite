@@ -130,7 +130,7 @@ object HomeLogic {
                     StageState.DONE to UiText.res(R.string.home_stage_working),
                     StageState.DONE to if (i.wireless) CARLIFE_WIFI else CARLIFE,
                     StageState.DONE to UiText.res(R.string.home_stage_connected),
-                    (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("⁦${i.videoRes}⁩"), // LTR-изоляция: в RTL не «720×1280»
+                    (if (resMismatch(i)) StageState.WARN else StageState.DONE) to UiText.raw("\u2066${i.videoRes}\u2069"), // LTR-изоляция: в RTL не «720×1280»
                     // настройка «Звук через Headswap» (бывш. «Звук через USB») - это звук по каналу CarLife; без кабеля он идёт по Wi-Fi
                     if (i.usbAudio) StageState.DONE to UiText.raw(if (i.wireless) "Wi-Fi" else "USB")
                     else StageState.PEND to UiText.res(R.string.home_stage_off),
@@ -142,7 +142,7 @@ object HomeLogic {
                         else -> R.string.notif_video_usb
                     },
                 ),
-                videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "⁦${i.huRes}⁩") else null,
+                videoWarn = if (resMismatch(i)) UiText.res(R.string.home_res_mismatch, "\u2066${i.huRes}\u2069") else null,
             )
             serverDown -> serverDownState()
             // «Запустите сервер ГУ» сразу, если сервер не работал, отказ не в окне после закрытия нашей сессии

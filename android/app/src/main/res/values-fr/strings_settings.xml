@@ -15,7 +15,6 @@
     <string name="set_sound">Son</string>
     <string name="set_usb_audio_title">Son via Headswap</string>
     <string name="set_usb_audio_sub">Vers les haut-parleurs de la voiture par câble ou Wi-Fi. Désactivé : via Bluetooth</string>
-    <string name="set_usb_audio_desktop">Pour avoir le son du bureau, activez à nouveau l\'accès. D\'ici là, le son passe par Bluetooth</string>
     <string name="set_calls_title">Signaler les appels à l\'autoradio</string>
     <string name="set_calls_sub">Nécessite l\'autorisation « Téléphone » : Headswap détecte un appel entrant et le signale à la voiture, la musique est coupée pendant l\'appel</string>
 
@@ -47,8 +46,6 @@
     <string name="set_direct_desc">La vidéo d\'Android Auto est envoyée telle quelle à l\'autoradio. Les écrans larges sont rognés par l\'autoradio lui-même.</string>
     <string name="set_direct_plus">+ Latence, échauffement et consommation de batterie réduits</string>
     <string name="set_direct_minus">− La fréquence d\'images n\'est pas réglable</string>
-    <string name="set_desktop_fps_title">Fréquence d’images du bureau</string>
-    <string name="set_desktop_fps_note">S’applique à la prochaine connexion. « Auto » choisit 30 i/s sauf si l’autoradio demande moins.</string>
 
     <string name="set_resolution">Résolution vidéo</string>
     <string name="set_res_pick">Choisir la résolution</string>
@@ -64,13 +61,6 @@
 
     <string name="set_music_rate">Fréquence d\'échantillonnage de la musique</string>
     <string name="set_nav_prompts">Consignes de navigation</string>
-    <string name="set_pro">Yandex Pro</string>
-    <string name="set_pro_to_nav">Sons de Pro comme consignes</string>
-    <string name="set_pro_to_nav_sub">Les sons des commandes passent par le canal des consignes de navigation, par-dessus la musique atténuée. Sans effet avec «Ne pas atténuer la musique». S\'applique à la prochaine connexion</string>
-    <string name="set_pro_gain_100">Pro : sans amplification</string>
-    <string name="set_pro_gain_150">Pro : amplification ×1,5</string>
-    <string name="set_pro_gain_200">Pro : amplification ×2</string>
-    <string name="set_pro_gain_300">Pro : amplification ×3</string>
     <string name="set_music_rate_note">Fréquence plus basse : moins de charge sur la liaison USB et sur les autoradios peu puissants, mais qualité réduite. Auto : 48 kHz, 32 kHz pour les autoradios Hyundai CN7. S\'applique à la prochaine connexion.</string>
     <string name="set_fps">Fréquence d\'images</string>
     <string name="set_fps_note">S\'applique à la prochaine connexion. En transmission directe, la fréquence d\'images ne peut pas être modifiée.</string>
@@ -125,8 +115,6 @@
     <string name="apps_title">Applications pour regarder des vidéos</string>
     <string name="apps_hint_step1">Dans Android Auto, activez « Sources inconnues »</string>
     <string name="apps_hint_step2">Marque de la voiture : « Aucune marque »</string>
-    <string name="bm_banner_on">Lanceur activé</string>
-    <string name="bm_banner_off">Lanceur non activé</string>
     <string name="set_mode">Mode</string>
     <string name="set_help">Aide</string>
     <string name="set_sum_appearance">Langue : %1$s · thème : %2$s</string>
@@ -194,8 +182,6 @@
     <string name="navch_vr_sub">La musique est en pause pendant que la navigation ou l\'assistant vocal parle</string>
     <string name="navch_tts">Baisser la musique</string>
     <string name="navch_tts_sub">La musique baisse pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle</string>
-    <string name="navch_mix">Ne pas baisser la musique</string>
-    <string name="navch_mix_sub">La musique ne baisse pas pendant que la navigation parle et se met en pause pendant que l\'assistant vocal parle. Le navigateur ne doit pas baisser la musique lui-même : dans Yandex Navigator, réglez les alertes sur « ne rien changer » ; ne fonctionne pas avec Google Maps</string>
 
     <!-- Touch decimation (TouchDecimation) -->
     <string name="tdec_off">Désactivé</string>
@@ -217,8 +203,6 @@
     <string name="fps_15_sub">Plus léger pour les autoradios peu puissants et la liaison</string>
     <string name="fps_30_title">30 i/s</string>
     <string name="fps_30_sub">Plus fluide, mais plus lourd</string>
-    <string name="fps_60_title">60 i/s</string>
-    <string name="fps_60_sub">Fréquence d\'images cible plus élevée ; nécessite un téléphone et un autoradio performants</string>
 
     <!-- Wireless (branch B) -->
     <string name="wl_title">Sans fil</string>
@@ -282,20 +266,8 @@
     <string name="car_value_keep">Inchangé</string>
     <string name="car_apply">Appliquer</string>
 
-    <!-- Bridge mode: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">Mode</string>
     <string name="bm_aa_note">L\'autoradio affiche Android Auto depuis votre téléphone.</string>
-    <string name="bm_own_launcher">Lanceur intégré</string>
-    <string name="bm_launcher_title">Choisissez un lanceur</string>
-    <string name="bm_hide_recents_title">Masquer Headswap des applis récentes</string>
-    <string name="bm_hide_recents_sub">Pas de carte à balayer par erreur. Ouvrez Headswap depuis son icône</string>
-    <string name="bm_auto_react_title">Rétablir l’activation</string>
-    <string name="bm_auto_react_sub">Activation perdue : Headswap se réactive à l’ouverture, sans Wi-Fi jusqu’au redémarrage. Débogage USB requis</string>
-    <string name="bm_need_13">Android 13+ requis</string>
-    <string name="bm_sum_state">%1$s · %2$s</string>
-    <string name="bm_act_on">Activé</string>
-    <string name="bm_act_off">Non activé</string>
-    <string name="bm_act_lost">Accès perdu, activez à nouveau</string>
     <string name="about_title">À propos</string>
     <string name="about_note">Auteurs et licences</string>
     <string name="about_authors">Auteurs</string>
@@ -304,4 +276,106 @@
     <string name="about_author_ildar">Ildar Sadykov</string>
     <string name="about_open_project">Page du projet</string>
     <string name="about_license_unavailable">Le texte de la licence n\'est pas disponible. Consultez la page du projet.</string>
+
+    <string name="set_video_range_title">Plage colorimétrique</string>
+    <string name="set_video_range_auto">Auto</string>
+    <string name="set_video_range_limited">Limitée</string>
+    <string name="set_video_range_full">Complète</string>
+    <string name="set_video_range_note">Auto utilise la plage limitée (16–235) pour les préréglages Honda CR-V 2026 / CR-V 2026 Hybrid et conserve le flux précédent pour les autres voitures. Un choix manuel s’applique à toutes les voitures. S’applique à la prochaine connexion.</string>
+    <string name="box_connecting">boîtier : connexion en cours…</string>
+    <string name="box_connected">boîtier connecté (%1$s)</string>
+    <string name="box_failed">Échec du boîtier : %1$s</string>
+    <string name="wl_choose_title">Choisir le mode de connexion</string>
+    <string name="wl_mode_label">Méthode de connexion</string>
+    <string name="wl_change">Modifier</string>
+    <string name="wl_mode_p2p">Wi-Fi Direct</string>
+    <string name="wl_mode_p2p_sub">La voiture appelle le téléphone via Bluetooth. Par exemple, Mazda</string>
+    <string name="wl_mode_cw">Wi-Fi de la voiture</string>
+    <string name="wl_mode_cw_sub">La voiture partage son Wi-Fi, le téléphone rejoint son réseau. Par exemple, Volkswagen</string>
+    <string name="wl_mode_hotspot">Point d’accès du téléphone</string>
+    <string name="wl_mode_hotspot_sub">Le téléphone partage son Wi-Fi, la voiture s’y connecte</string>
+    <string name="wl_mode_box">boîtier sur USB</string>
+    <string name="wl_mode_box_sub">Un adaptateur sur le port USB de la voiture au lieu d’un câble</string>
+    <string name="wl_cable_title">Le câble d’abord</string>
+    <string name="wl_cable_sub">Branchez un câble et Headswap passe aussitôt en USB</string>
+    <string name="wl_setup_title">À configurer une fois</string>
+    <string name="wl_p2p_s1">Connectez le téléphone au Bluetooth de la voiture</string>
+    <string name="wl_p2p_s2">Activez le Wi-Fi, désactivez le point d’accès</string>
+    <string name="wl_p2p_s3">Sélectionnez la voiture</string>
+    <string name="wl_hs_s1">Activez le point d’accès sur le téléphone</string>
+    <string name="wl_hs_s2">Connectez la voiture à ce réseau en Wi-Fi</string>
+    <string name="wl_box_s1">Branchez le boîtier sur l’USB de la voiture</string>
+    <string name="wl_box_s2">Connectez le boîtier en Bluetooth</string>
+    <string name="wl_box_s4">Sélectionnez le boîtier</string>
+    <string name="wl_box_aa_hint">Désactivez Android Auto sans fil : dans les réglages d’Android Auto, touchez ⋮ et désactivez « Android Auto sans fil », sinon elle passe devant le boîtier ›</string>
+    <string name="wl_box_pick">Sélectionner le boîtier</string>
+    <string name="wl_forget">Oublier</string>
+    <string name="wl_row_car">Voiture mémorisée</string>
+    <string name="wl_row_net">Réseau mémorisé</string>
+    <string name="wl_row_box">Boîtier mémorisé</string>
+    <string name="wl_cw_ssid_label">Nom du réseau de la voiture</string>
+    <string name="wl_cw_pass_label">Mot de passe</string>
+    <string name="wl_t_waiting">En attente de la voiture</string>
+    <string name="wl_t_connected">Connecté</string>
+    <string name="wl_t_connecting">Connexion en cours</string>
+    <string name="wl_t_hotspot_off">Le point d’accès est désactivé</string>
+    <string name="wl_t_no_box_wifi">Pas de Wi-Fi du boîtier</string>
+    <string name="wl_t_box_wait">En attente du boîtier</string>
+    <string name="wl_t_box_auto">Connexion automatique</string>
+    <string name="wl_st_bt_car">Bluetooth de la voiture</string>
+    <string name="wl_st_wifi_direct">Wi-Fi Direct</string>
+    <string name="wl_st_join_cw">Connexion au Wi-Fi de la voiture</string>
+    <string name="wl_st_hotspot">Point d’accès</string>
+    <string name="wl_st_hotspot_on">Le point d’accès est activé</string>
+    <string name="wl_st_off">désactivé</string>
+    <string name="wl_st_car_in_net">Voiture sur le réseau mobile</string>
+    <string name="wl_st_bt_box">Bluetooth du boîtier</string>
+    <string name="wl_st_wifi_box">Wi-Fi du boîtier</string>
+    <string name="wl_st_car_live">Voiture en ligne</string>
+    <string name="wl_btn_connect">Connecter</string>
+    <string name="wl_btn_hotspot_on">Activer le point d’accès</string>
+    <string name="wl_btn_open_wifi">Ouvrir le Wi-Fi</string>
+    <string name="wl_btn_stop">Arrêter</string>
+    <string name="wl_box_sflash">Flasher le boîtier</string>
+    <string name="wl_box_flash">Flasher le boîtier</string>
+    <string name="wl_box_already">boîtier déjà flashée</string>
+    <string name="wl_box_restore">Restaurer le firmware d’usine</string>
+    <string name="wl_row_flashed">Boîtier flashé · %1$s</string>
+    <string name="wl_row_flashed_noname">Boîtier flashé</string>
+    <string name="fl_no_permission">Sans les autorisations « Appareils à proximité » et « Réseau local », le boîtier ne peut pas être flashé</string>
+    <string name="fl_t_search">Recherche du boîtier</string>
+    <string name="fl_t_search_sub">Alimentez le boîtier depuis n’importe quel port USB</string>
+    <string name="fl_st_downloaded">Firmware téléchargé · GitHub</string>
+    <string name="fl_st_join">Connexion au Wi-Fi du boîtier</string>
+    <string name="fl_found">Boîtier trouvé · %1$s</string>
+    <string name="fl_found_noname">Boîtier trouvé</string>
+    <string name="fl_t_confirm">Flasher le boîtier ?</string>
+    <string name="fl_confirm_sub">CarPlay cessera de fonctionner. Vous pouvez le réactiver à tout moment en restaurant le firmware d’usine.</string>
+    <string name="fl_btn_flash">Flasher</string>
+    <string name="fl_t_confirm_stock">Restaurer le firmware d’usine ?</string>
+    <string name="fl_confirm_stock_sub">Le boîtier retrouvera sa configuration d’origine ; Headswap ne fonctionnera plus à travers lui.</string>
+    <string name="fl_btn_restore">Restaurer</string>
+    <string name="fl_t_flashing">Flashage</string>
+    <string name="fl_flashing_sub">Ne débranchez pas le boîtier</string>
+    <string name="fl_st_upload">Envoi au boîtier %1$d%%</string>
+    <string name="fl_st_install">Installation</string>
+    <string name="fl_st_reboot">Redémarrage</string>
+    <string name="fl_t_fail_upload">Le firmware n’est pas arrivé</string>
+    <string name="fl_fail_upload_sub">Le boîtier n’a pas été modifié. Vérifiez son alimentation et réessayez.</string>
+    <string name="fl_btn_retry">Réessayer</string>
+    <string name="fl_t_fail_net">Le micrologiciel n’a pas été téléchargé</string>
+    <string name="fl_fail_net_sub">Le téléphone a besoin d’Internet. Le boîtier n’a pas été modifié.</string>
+    <string name="fl_t_wrong">Boîtier non pris en charge</string>
+    <string name="fl_wrong_sub">Le micrologiciel est réservé aux boîtiers à puce AK3918AN ou AX1800M avec le micrologiciel Suding. Ce boîtier n’est pas modifié.</string>
+    <string name="fl_col_need">Requis</string>
+    <string name="fl_col_this">Ce boîtier</string>
+    <string name="fl_row_chip">Puce</string>
+    <string name="fl_row_fw">Micrologiciel</string>
+    <string name="fl_row_ver">Version</string>
+    <string name="fl_row_wifi">Wi-Fi</string>
+    <string name="fl_no_answer">aucune réponse</string>
+    <string name="fl_btn_close">Fermer</string>
+    <string name="fl_t_lost">Le boîtier n’est pas réapparu</string>
+    <string name="fl_lost_sub">Le micrologiciel a été écrit, mais le boîtier n’est pas réapparu après le redémarrage. Débranchez-le du port USB et rebranchez-le.</string>
+    <string name="fl_btn_recheck">Vérifier à nouveau</string>
 </resources>

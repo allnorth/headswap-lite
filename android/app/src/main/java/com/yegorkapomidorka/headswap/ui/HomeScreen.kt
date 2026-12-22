@@ -23,34 +23,20 @@ import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
-import com.yegorkapomidorka.headswap.aa.BridgeMode
-import com.yegorkapomidorka.headswap.update.Updater
 
 /**
- * Главный экран «Готов к поездке» (Main.dc.html): шесть состояний, этапы, кнопки; сверху плашка обновления.
- * В режиме «Свой лаунчер» тот же скелет с другими этапами, текстами и кнопками (DesktopHomeLogic).
+ * Главный экран «Готов к поездке» (Main.dc.html): шесть состояний, этапы, кнопки.
  */
 class HomeScreen(host: MainActivity) : Screen(host) {
     private val root = ctx.vbox()
     override val view: View get() = root
 
-    private val updBox = ctx.vbox()
-    private var updKey: String? = null
     private val heroBox = ctx.vbox(14)
     private val stagesBox = ctx.vbox()
     /** Плашка под этапами: разрешение видео не то, что просит ГУ. */
     private val warnBox = ctx.vbox()
     private val footer = ctx.vbox(4)
     private var lastState: HomeState? = null
-    private var lastDesk: DesktopHomeState? = null
-    private var desktopMode = false
-    /** Плашка «Свой лаунчер» справа от названия; видна только в режиме DESKTOP. */
-    private val modeChip: TextView = ctx.text(ctx.getString(R.string.bm_own_launcher), 12f, 600, ctx.clr(R.color.on2)).apply {
-        background = ctx.shape(ctx.clr(R.color.surf2), 8)
-        pad(ctx, 8, 3, 8, 3)
-        visibility = View.GONE
-    }
-    private var activation: PhoneActivationBlock? = null
     private var lastWireless: String? = null
     private val rings = ArrayList<ObjectAnimator>()
     private var graceLeftText: TextView? = null
@@ -69,7 +55,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             }
             addView(chip, lp(c.dp(32), c.dp(32)))
             addView(c.text("Headswap", 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
-            addView(modeChip, lp(WRAP, WRAP).margins(c, 8))
             addView(View(c), lp(0, 1, 1f))
             addView(c.iconButton(R.drawable.ic_settings, c.clr(R.color.on2), c.getString(R.string.home_settings)).apply {
                 setOnClickListener { host.showSettings() }
@@ -78,7 +63,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         root.addView(header, c.lpDp(MATCH, 64))
 
         val body = c.vbox(12).apply { pad(c, 16, 8, 16, 8) }
-        body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
         body.addView(c.card(24).apply { pad(c, 0, 6, 0, 6); addView(stagesBox, lp(MATCH, WRAP)) }, lp(MATCH, WRAP))
         body.addView(warnBox, lp(MATCH, WRAP))
@@ -94,22 +78,8 @@ class HomeScreen(host: MainActivity) : Screen(host) {
 
     override fun onShow() {
         lastState = null
-        lastDesk = null
-        updKey = null
-        syncMode()
-        // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
-        if (!desktopMode) AaServerCheck.wantAuto()
+        AaServerCheck.wantAuto()
         tick()
-    }
-
-    /** Режим, который реально применяется (на Android ниже 13 «Свой лаунчер» - это Android Auto); плашка в шапке по нему. */
-    private fun syncMode() {
-        desktopMode = BridgeMode.effective(AaPrefs(ctx).bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP
-        modeChip.visibility = if (desktopMode) View.VISIBLE else View.GONE
-    }
-
-    override fun onPermissionResult() {
-        activation?.onPermissionResult()
     }
 
     /** Строка беспровода в карточке статуса: только когда режим включён и USB-сессии нет. */
@@ -126,14 +96,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     }
 
     override fun tick() {
-        refreshUpdate()
-        val wasDesktop = desktopMode
-        syncMode()
-        if (desktopMode != wasDesktop) { lastState = null; lastDesk = null }
-        if (desktopMode) {
-            tickDesktop()
-            return
-        }
         AaServerCheck.autoTick(ctx)
         val st = HeadswapStatus.current(ctx)
         val wl = wirelessLine()
@@ -148,44 +110,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             return
         }
         render(st)
-    }
-
-    /** Плашка «Доступна версия X»: не во время подключения к машине; крестик прячет её до следующей версии. */
-    private fun refreshUpdate() {
-        val c = ctx
-        val rel = if (CarLifeState.running) null else Updater.banner(c)
-        val key = if (rel == null) "" else "${rel.version}|${Updater.step}|${Updater.progress}"
-        if (key == updKey) return
-        updKey = key
-        updBox.removeAllViews()
-        if (rel == null) {
-            updBox.visibility = View.GONE
-            return
-        }
-        updBox.visibility = View.VISIBLE
-        val sub = when (Updater.step) {
-            Updater.Step.DOWNLOADING -> c.getString(R.string.upd_status_downloading, rel.version, Updater.progress)
-            Updater.Step.INSTALLING -> c.getString(R.string.upd_status_installing)
-            else -> c.getString(R.string.upd_banner_sub)
-        }
-        val row = c.hbox(14).apply {
-            pad(c, 16, 10, 4, 10)
-            background = c.rippleBg(c.shape(c.clr(R.color.surf), 20), 20)
-            isClickable = true
-            setOnClickListener { Updater.start(host) }
-        }
-        row.addView(c.icon(R.drawable.ic_download, 24, c.clr(R.color.acc)))
-        row.addView(c.vbox(2).apply {
-            addView(c.text(c.getString(R.string.upd_status_available, rel.version), 16f, 600))
-            addView(c.text(sub, 14f, 400, c.clr(R.color.on2)))
-        }, lp(0, WRAP, 1f))
-        row.addView(c.iconButton(R.drawable.ic_close, c.clr(R.color.on2), c.getString(R.string.upd_later)).apply {
-            setOnClickListener {
-                Updater.dismiss(c, rel.version)
-                refreshUpdate()
-            }
-        })
-        updBox.addView(row, lp(MATCH, WRAP))
     }
 
     private fun updateGrace(st: HomeState) {
@@ -224,38 +148,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
         }
         if (st.phase == Phase.RECONNECTING) updateGrace(st)
-    }
-
-    private fun tickDesktop() {
-        val st = DesktopHomeStatus.current(ctx)
-        if (st == lastDesk) return
-        lastDesk = st
-        renderDesktop(st)
-    }
-
-    /** «Свой лаунчер»: герой-карточка и этапы те же, что у Android Auto, кнопки внизу свои. */
-    private fun renderDesktop(st: DesktopHomeState) {
-        val c = ctx
-        onHide()
-        renderHero(st.tone, st.icon, st.title.get(c), st.sub.get(c), null)
-        renderStages(st.stages)
-        renderWarn(st.videoWarn?.get(c))
-        footer.removeAllViews()
-        for (b in st.buttons) {
-            footer.addView(
-                when (b) {
-                    DesktopButton.ACTIVATE -> c.primaryButton(c.getString(R.string.home_desk_btn_activate), R.drawable.ic_key).apply { setOnClickListener { activate() } }
-                    DesktopButton.STOP -> c.outlineButton(c.getString(R.string.home_desk_btn_stop), R.drawable.ic_stop).apply { setOnClickListener { Actions.stopBridge(c) } }
-                    DesktopButton.DIAG -> c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } }
-                },
-            )
-        }
-    }
-
-    /** Тот же поток, что у шага ACTIVATE онбординга и блока в «Режиме»: PhoneActivationBlock без показа (embedded), кнопка здесь. */
-    private fun activate() {
-        val block = activation ?: PhoneActivationBlock(host, embedded = true).also { activation = it }
-        block.activateNow()
     }
 
     /** Герой-карточка: тон, значок в кружке, заголовок в одну строку, подзаголовок и необязательная строка [note]. */

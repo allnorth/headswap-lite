@@ -10,17 +10,6 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-/** Плеер телефона в режиме рабочего стола (реализует dex.DesktopMediaControl). */
-interface DesktopMedia {
-    fun isPlaying(): Boolean
-    /** Играет медиасессия (без общего «звучит музыка»: речь помощника по USAGE_MEDIA не считается). */
-    fun sessionPlaying(): Boolean = isPlaying()
-    fun pause()
-    fun resume()
-    /** Громкость медиа телефона на steps шагов (+ громче); вернуть новый уровень для лога. */
-    fun adjustVolume(steps: Int): String = "нет"
-}
-
 /** Что мост требует от CarLife-стороны (реализует CarLifeSession). */
 interface CarlifeLink {
     /** Одно видео-сообщение CarLife (0x20001, Annex-B). false = не принято (очередь переполнена, сессия закрыта). */
@@ -53,9 +42,6 @@ interface CarlifeLink {
 
     /** Создать и запустить транскодер (AA H.264 -> декодер -> энкодер). null = MediaCodec не поднялся, работаем passthrough. */
     fun createTranscoder(out: TranscodeOutput): VideoTranscoder? = null
-
-    /** Native desktop surface -> GL pacing -> the same CarLife encoder, without an input decoder. */
-    fun createSurfaceEncoder(out: TranscodeOutput): VideoTranscoder? = null
 
     /**
      * Попросить ГУ начать (true) / закончить (false) запись микрофона, как Baidu MD (VrManager): CMD
@@ -156,9 +142,6 @@ class AaBridgeCore(
     /** Encode the final stream as limited range (16-235). Set per session from the car preset / manual choice. */
     @Volatile var videoLimitedRange = false
 
-    /** CR-V 2026 desktop pacing: fixed 30 fps pacer, AUTO up to 30, 6 Mbit/s Wi-Fi ceiling without growth. */
-    @Volatile var crvDesktopPacing = false
-
     /**
      * Разрешение видео, снятое один раз при создании хоста (уже с учётом passthrough): им построена AA (SDR),
      * его же берут CarLife-сессия (INIT_DONE, энкодер) и маппинг тача. Prefs отсюда не читаются.
@@ -167,139 +150,6 @@ class AaBridgeCore(
 
     /** Ручной DPI интерфейса AA, снятый вместе с videoMode (AaDensity.AUTO = density режима). Только SDR, на кроп и тач не влияет. */
     @Volatile var densityOverride: Int = AaDensity.AUTO
-
-    /** Desktop sources handle CarLife HOME themselves; AA leaves that key to the head unit. */
-    @Volatile var mapHomeKey: Boolean = false
-
-    /** Desktop input accepts explicit CANCEL and releases contacts when CarLife disconnects. */
-    @Volatile var desktopInputEnabled: Boolean = false
-
-    /** Desktop source bitrate exceeds CarLife's limit, so encoder failure must never bypass it. */
-    @Volatile var desktopVideoError: String? = null
-        private set
-
-    /** Desktop: музыку играет плеер телефона, а не AA - MUSIC=0/1 от ГУ ставят на паузу и возвращают его. */
-    @Volatile var desktopMedia: DesktopMedia? = null
-
-    @Volatile var desktopSurfaceEnabled: Boolean = false
-        private set
-    private var desktopSurfaceListener: DesktopSurfaceListener? = null
-    private var desktopSurfaceExecutor: ExecutorService? = null
-    private var desktopSurfaceSequence = 0L
-    private var desktopSurfaceGeneration = 0L
-    private var desktopSurfaceReady = false
-    private var desktopSurfaceFirstFrame = false
-    private var desktopSurfaceCsdVerified = false
-    private var desktopSurfaceCreating = false
-    private var desktopSurfaceStopped = false
-    private var desktopSurfaceStopComplete = false
-    private val desktopSurfaceStopCallbacks = ArrayList<() -> Unit>()
-    private data class RetiredSurfaceEncoder(val encoder: VideoTranscoder, val listener: DesktopSurfaceListener?)
-    private val retiredSurfaceEncoders = LinkedHashMap<Long, RetiredSurfaceEncoder>()
-    private val closedSurfaceProducers = HashSet<Long>()
-
-    /** Register before CarLife START. The source receives a new lease after every USB reconnect. */
-    @Synchronized
-    fun enableDesktopSurface(listener: DesktopSurfaceListener) {
-        check(!desktopSurfaceStopped) { "Desktop surface source was already stopped" }
-        check(desktopSurfaceListener == null || desktopSurfaceListener === listener) { "Desktop surface source is already registered" }
-        check(transcoder == null || desktopSurfaceEnabled) { "Compressed source encoder is already active" }
-        desktopSurfaceListener = listener
-        desktopSurfaceEnabled = true
-        desktopInputEnabled = true
-        transcodeEnabled = true
-        if (carlifeStarted) startTranscoder()
-    }
-
-    /** Call only after the source has created and verified its own native desktop display. */
-    @Synchronized
-    fun desktopSurfaceReady(generation: Long): Boolean {
-        if (!desktopSurfaceEnabled || desktopSurfaceStopped || generation != desktopSurfaceGeneration ||
-            generation == 0L || transcoder == null || !carlifeStarted || desktopVideoError != null) return false
-        desktopSurfaceReady = true
-        aaVideoSeen = true
-        gotIdr = true // No compressed source IDR exists in this mode.
-        outputEnabled = !carlifePaused
-        outGotIdr = false
-        waitSince = 0L
-        transcoder?.requestSyncFrame()
-        return true
-    }
-
-    @Synchronized
-    fun desktopSurfaceFailed(generation: Long, message: String) {
-        if (generation != 0L && generation == desktopSurfaceGeneration && !desktopSurfaceStopped) stopDesktopVideo(message)
-    }
-
-    /** Callback runs after source closure and encoder disposal, outside the bridge monitor. */
-    @Synchronized
-    fun stopDesktopSurface(onDone: () -> Unit) {
-        if (desktopSurfaceStopComplete) {
-            Thread(onDone, "dex-surface-stopped").start()
-            return
-        }
-        desktopSurfaceStopCallbacks.add(onDone)
-        if (desktopSurfaceStopped) return
-        desktopSurfaceStopped = true
-        stopTranscoderAsync()
-        desktopSurfaceWorker().execute { finishDesktopSurfaceStop() }
-    }
-
-    /** Keep the current CarLife handshake, but never reuse a producer/encoder generation.
-     * The owner may call this only after its source stop callback has completed. */
-    @Synchronized
-    fun rearmDesktopSurfaceAfterStop(): Boolean {
-        if (!desktopSurfaceEnabled || !desktopSurfaceStopped || !desktopSurfaceStopComplete ||
-            desktopSurfaceCreating || transcoder != null || desktopSurfaceGeneration != 0L ||
-            retiredSurfaceEncoders.isNotEmpty() || desktopSurfaceStopCallbacks.isNotEmpty() || link === NoLink) return false
-        desktopSurfaceEnabled = false
-        desktopSurfaceStopped = false
-        desktopSurfaceStopComplete = false
-        desktopSurfaceListener = null
-        desktopSurfaceExecutor = null
-        desktopVideoError = null
-        closedSurfaceProducers.clear()
-        // desktopSurfaceSequence deliberately survives: old codec/death callbacks stay stale.
-        return true
-    }
-
-    /** Proof from the producer's Binder death recipient. Safe before, during, or after a failed close. */
-    @Synchronized
-    fun desktopSurfaceProducerClosed(generation: Long) {
-        if (generation <= 0L || generation > desktopSurfaceSequence || desktopSurfaceStopComplete) return
-        closedSurfaceProducers.add(generation)
-        if (generation in retiredSurfaceEncoders) {
-            desktopSurfaceWorker().execute { disposeRetiredSurfaceEncoder(generation) }
-        }
-    }
-
-    /** Lifecycle-worker only. A failed source close never authorizes releasing its consumer surface. */
-    private fun disposeRetiredSurfaceEncoder(generation: Long) {
-        val retired = synchronized(this) {
-            if (generation in closedSurfaceProducers) retiredSurfaceEncoders[generation] else null
-        } ?: return
-        try { retired.encoder.stop() } finally {
-            synchronized(this) { retiredSurfaceEncoders.remove(generation); closedSurfaceProducers.remove(generation) }
-            finishDesktopSurfaceStop()
-        }
-    }
-
-    private fun finishDesktopSurfaceStop() {
-        val (callbacks, worker) = synchronized(this) {
-            if (!desktopSurfaceStopped || desktopSurfaceStopComplete || retiredSurfaceEncoders.isNotEmpty() || desktopSurfaceCreating) return
-            desktopSurfaceStopComplete = true
-            desktopSurfaceStopCallbacks.toList().also { desktopSurfaceStopCallbacks.clear() } to desktopSurfaceExecutor
-        }
-        // Capture/retire the old worker before callbacks can rearm the same live CarLife link.
-        worker?.shutdown()
-        callbacks.forEach { runCatching { it() } }
-    }
-
-    private fun desktopSurfaceWorker(): ExecutorService {
-        return desktopSurfaceExecutor ?: Executors.newSingleThreadExecutor { task ->
-            Thread(task, "dex-surface-lifecycle").also { it.isDaemon = true }
-        }.also { desktopSurfaceExecutor = it }
-    }
 
     /** SDR ушёл с полями целиком справа и снизу (h529, ui_config): SPS-кроп режет только справа и снизу. Снимается вместе с videoMode. */
     @Volatile var marginsAtBottom = false
@@ -366,7 +216,6 @@ class AaBridgeCore(
     private var vrReply = false                // поток ответа ассистента открыт в канале VR (VR_INIT ушёл)
     private var navVr = false                  // h1318: поток подсказок навигации открыт в канале VR (VR_INIT ушёл), без NAVI=1
     private var navVrPackets = 0
-    private var desktopVoiceOn = false             // h1318: панель Алисы лаунчера открыта (MODULE_STATUS VR=1): подсказка не снимает VR=0
     @Volatile var huVw20082120 = false        // VW (STATISTIC_INFO channel 20082120 h93, 20082122 h222): без heartbeat рвёт USB через 3,7-5,6 с PAUSE
         private set
     @Volatile var huVw20082138 = false         // VW ID (channel 20082138 кроме "VW BT 1420"; ID.6 Crozz: 20082128 + "VW BT 9491"; пресет ID. UNYX): IDR > ~600 КиБ рвёт USB EIO
@@ -484,50 +333,8 @@ class AaBridgeCore(
     @Volatile var touchDecimationProvider: () -> TouchDecimation = { TouchDecimation.DEFAULT }
     private val touchDecimator = TouchDecimator { a, x, y, px, py -> routeTouch(a, x, y, px, py) }
 
-    /** Рабочий стол: громкость двумя пальцами у правого края (настройка; на Vezel всегда). */
-    @Volatile var volumeSwipeProvider: () -> Boolean = { false }
-    /** Жест громкости включён: на Vezel всегда, иначе по настройке. Звук по USB тогда следует STREAM_MUSIC. */
-    val volumeSwipeEnabled: Boolean get() = huHondaVezel || volumeSwipeProvider()
-    /** Программная громкость звука по USB: с жестом, а в портретном рабочем столе (h921) ещё и с кнопками «−»/«+» нижней рейки. */
-    val volumeGainEnabled: Boolean get() = volumeSwipeEnabled || videoMode.outH > videoMode.outW
-    private val volumeSwipe = VolumeSwipe(
-        onCancel = {
-            log("BRIDGE тач: два пальца у правого края - жест громкости, касание отменяю", true)
-            touchDecimator.reset()
-            touchPacer.reset()
-            dispatchTouch(3, 0, 0, 0, 0)
-        },
-        onStep = { steps ->
-            val media = desktopMedia
-            if (media == null) log("BRIDGE громкость ${if (steps > 0) "+" else ""}$steps: плеера рабочего стола нет", true)
-            else log("BRIDGE громкость ${if (steps > 0) "+" else ""}$steps -> ${media.adjustVolume(steps)}", true)
-        },
-    )
-
-    /** Рабочий стол: рейка лаунчера скрыта (true) / видна (false); null - прятать нечего (чужой лаунчер, нет активности, портрет). */
-    @Volatile var railHiddenProvider: () -> Boolean? = { null }
-
-    /** Задержка видео на время воспроизведения (мс, 0 = выкл) и «на экране играет видео»: читаются на каждый кадр энкодера. */
-    @Volatile var videoDelayMsProvider: () -> Int = { 0 }
-    @Volatile var videoPlayingProvider: () -> Boolean = { false }
     /** Тумблер разработчика «Лимит кадра 15 КБ»: тот же путь, что у huLgePivi21110001, для любого ГУ; читается в onHuStatistic. */
     @Volatile var frameLimit15kProvider: () -> Boolean = { false }
-    private val videoHold = VideoHold()
-    @Volatile private var lastTouchMs = NEVER   // любое касание и клавиша с ГУ, включая MOVE и съеденные свайпы
-    /** Свайп скрыл (hide = true) или вернул рейку лаунчера. Зовётся с потока тача. */
-    @Volatile var railToggle: (hide: Boolean) -> Unit = {}
-    private val railSwipe = RailSwipe(
-        onCancel = {
-            log("BRIDGE тач: свайп рейки, касание отменяю", true)
-            touchDecimator.reset()
-            touchPacer.reset()
-            dispatchTouch(3, 0, 0, 0, 0)
-        },
-        onToggle = { hide ->
-            log("BRIDGE рейка лаунчера: ${if (hide) "скрываю" else "показываю"}", true)
-            railToggle(hide)
-        },
-    )
     @Volatile private var touchDecimationLogged = 1
 
     /** Режим фильтра повторного DOWN без UP ([DupDownFilter]), читается на каждое касание. */
@@ -547,12 +354,8 @@ class AaBridgeCore(
     private var lastHuResumeMs = NEVER         // когда по MUSIC=1 от ГУ слали AA KEYCODE 126
     @Volatile private var lastUserInputMs = NEVER   // последний тач DOWN / клавиша / шайба / голос с ГУ
     @Volatile private var lastVoiceKeyMs = NEVER    // последний KEYCODE_SEARCH в AA (антидребезг h425)
-    private var cn7CallActive = false          // CN7 (h1049): ГУ прислала BT_HFP_INDICATION 1..3, конца (4) ещё не было
-    private var cn7CallEndMs = NEVER           // CN7: когда пришёл BT_HFP_INDICATION 4; NEVER - не ждём MUSIC=1
-    private var cn7HoldLogged = false
     private var lastHfpConnectMs = NEVER      // ГУ прислало BT_HFP_CONNECTION=connected (дальше AA сам запускает автоплей по BT)
     private var lastPauseKeyMs = NEVER         // когда последний раз слали AA KEYCODE 127 (desktop: паузу плееру телефона)
-    private var lastDesktopPlayCheckMs = NEVER // desktop: когда спрашивали «играет ли плеер» при закрытом MEDIA
     private var lastExternalStopMs = NEVER     // плеер AA встал не от нашего 127 и не от ввода пользователя (Honda 20772104)
     private var naviSent = false               // MODULE_STATUS NAVI=1 ушёл (держит TTS и/или маршрут)
     private var naviEndPending = false           // маршрут кончился, пока NAVI=1 держал TTS: NAVI=0 уйдёт после TTS STOP
@@ -662,11 +465,10 @@ class AaBridgeCore(
     @Volatile var audioViaHuProvider: () -> Boolean = { audioViaUsb }
 
     /** Плеер телефона: на рабочем столе - медиасессии, в AA - плеер AA (клавиши через AA). */
-    private fun playerControllable() = desktopMedia != null || peer != null
-    private fun playerPlaying() = desktopMedia?.sessionPlaying() ?: meta.playing
+    private fun playerControllable() = peer != null
+    private fun playerPlaying() = meta.playing
     private fun pausePlayer() {
-        val d = desktopMedia
-        if (d != null) { lastPauseKeyMs = clockMs(); d.pause() } else peer?.let { sendPauseKey(it) }
+        peer?.let { sendPauseKey(it) }
     }
 
     /** Помощник слушает (true) / перестал слушать. AA: микрофон AA; рабочий стол: плашка Алисы/Gemini (AliceVoice). */
@@ -709,13 +511,11 @@ class AaBridgeCore(
             null -> assistantHoldTimer.cancel()
             0L -> {
                 assistantHoldTimer.cancel()
-                val d = desktopMedia
                 val p = peer
                 when {
                     !playerControllable() -> log("BRIDGE голос договорил, но плеера уже нет: музыку не возвращаю", true)
                     huPausedAa -> log("BRIDGE голос договорил, ГУ на своём источнике: музыку не возвращаю", true)
                     playerPlaying() -> log("BRIDGE голос договорил, музыка уже играет", true)
-                    d != null -> { log("BRIDGE голос договорил: play плееру телефона", true); d.resume() }
                     p != null -> { log("BRIDGE голос договорил: AA KEYCODE $KEYCODE_MEDIA_PLAY", true); p.sendKey(KEYCODE_MEDIA_PLAY) }
                 }
             }
@@ -732,7 +532,6 @@ class AaBridgeCore(
      */
     @Synchronized
     fun attach(link: CarlifeLink) {
-        if (desktopSurfaceEnabled && this.link !== link) stopTranscoderAsync()
         this.link = link
         active = Source.PLACEHOLDER
         carlifeStarted = false
@@ -740,9 +539,6 @@ class AaBridgeCore(
         exitPending = false
         huPausedAa = false
         callPausedAa = false
-        cn7CallActive = false
-        cn7CallEndMs = NEVER
-        cn7HoldLogged = false
         telephonyCall = null                  // CarLifeSession.calls пришлёт текущее состояние заново
         resumeOnHuMusic = false
         lastHuResumeMs = NEVER
@@ -778,7 +574,6 @@ class AaBridgeCore(
         navVr = false
         navStopTimer.cancel()
         resetNavMix()
-        desktopVoiceOn = false                // новая CarLife-сессия: панель лаунчера закрыта
         touchDecimator.reset()
         touchDecimationLogged = 1
         touchPacer.reset()
@@ -822,11 +617,6 @@ class AaBridgeCore(
         carlifePaused = false
         if (warm) log("BRIDGE CarLife START без PAUSE: звук не трогаю, INIT не повторяю", true)
         else resetAudio()                      // новый START: MEDIA/TTS init заново на первом пакете
-        if (desktopSurfaceEnabled) {
-            startTranscoder()
-            if (!warm) meta.onCarlifeStart()
-            return
-        }
         if (resume) {
             lastKeyframeRequest = NEVER
             log("BRIDGE CarLife START после PAUSE (воздух): декодер жив, сразу IDR энкодера, AA не жду", true)
@@ -874,7 +664,6 @@ class AaBridgeCore(
             log("BRIDGE Honda 20772104: MODULE_CONTROL MUSIC=$status, звук по BT - AA не трогаю, CarLife-музыки нет", true)
             return false
         }
-        desktopMedia?.let { return onDesktopMusicControl(it, status) }
         if (status == 0 && carlifeStarted) {
             val p = peer
             if (meta.playing && !huPausedAa && p != null) {
@@ -925,104 +714,6 @@ class AaBridgeCore(
             if (now - lastHuResumeMs < HU_RESUME_ANSWER_MS) return true   // повтор MUSIC=1, пока AA раскачивается
         }
         return musicActive
-    }
-
-    /**
-     * MODULE_CONTROL MUSIC в режиме рабочего стола: AA нет, музыку играет плеер телефона. MUSIC=0 - ГУ ушло на свой
-     * источник или гаснет (Vezel шлёт его за ~1 с до обрыва USB при выключении машины, лог 2026-11-03): плеер на паузу.
-     * MUSIC=1 - ГУ вернулось на CarLife-музыку: MEDIA снова пересылаем, а Desay G6S/Vezel после нашей паузы - play.
-     */
-    private fun onDesktopMusicControl(media: DesktopMedia, status: Int?): Boolean {
-        val now = clockMs()
-        if (status == 0 && carlifeStarted) {
-            if (!huPausedAa) {
-                if (media.isPlaying()) {
-                    log("BRIDGE ГУ ушло на свой источник (MUSIC=0): плеер телефона на паузу", true)
-                    lastPauseKeyMs = now
-                    media.pause()
-                    resumeOnHuMusic = true
-                } else {
-                    log("BRIDGE ГУ ушло на свой источник (MUSIC=0), плеер телефона не играет: хвост MEDIA не пересылаю до play", true)
-                    resumeOnHuMusic = false
-                }
-            }
-            huPausedAa = true
-            requestMediaPause("ГУ MODULE_CONTROL MUSIC=0")
-            return false
-        }
-        if (status == 1 && huPausedAa) {
-            huPausedAa = false
-            callPausedAa = false
-            if (cn7CallEndMs != NEVER) log("BRIDGE CN7: ГУ вернула MUSIC=1 через ${clockMs() - cn7CallEndMs} мс после звонка", true)
-            cn7CallActive = false
-            cn7CallEndMs = NEVER
-            if (resumeOnHuMusic && (huDesayG6S || huHondaVezel || huToyotaDesay)) {
-                resumeOnHuMusic = false
-                lastHuResumeMs = now
-                lastUserInputMs = now
-                log("BRIDGE ГУ вернулось на CarLife-музыку (MUSIC=1) после нашей паузы: play плееру телефона", true)
-                media.resume()
-                return true
-            }
-            resumeOnHuMusic = false
-            log("BRIDGE ГУ вернулось на CarLife-музыку (MUSIC=1): MEDIA снова пересылаю", true)
-            return musicActive
-        }
-        if (status == 1 && now - lastHuResumeMs < HU_RESUME_ANSWER_MS) return true   // пачка MUSIC=1, пока плеер раскачивается
-        return musicActive
-    }
-
-    /** Desktop: плеер телефона снова играет после MUSIC=0 (play на телефоне или на рабочем столе) - звук опять пересылаем. */
-    private fun releaseDesktopPauseIfPlaying() {
-        val media = desktopMedia ?: return
-        val now = clockMs()
-        if (now - lastPauseKeyMs < DESKTOP_RESUME_GUARD_MS || now - lastDesktopPlayCheckMs < DESKTOP_PLAY_CHECK_MS) return
-        lastDesktopPlayCheckMs = now
-        if (!media.isPlaying()) return
-        if (cn7CallHold(now)) return
-        huPausedAa = false
-        callPausedAa = false
-        resumeOnHuMusic = false
-        log("BRIDGE плеер телефона снова играет после MUSIC=0: MEDIA снова пересылаю", true)
-    }
-
-    /**
-     * h1049, Hyundai CN7 (Desktop): на звонке ГУ шлёт MUSIC=0 и уходит на HFP. Если плеер телефона заиграл раньше, чем
-     * ГУ закрыла звонок, и мы сами прислали MEDIA INIT + MUSIC=1 (через 0,1 с после HFP f1=4), ГУ остаётся на BT Audio
-     * навсегда (лог 17.11 14:28, 14:35). Когда мост молчал, ГУ сама вернула MUSIC=1 через 0,8 с (лог 17.11 09:54).
-     * Поэтому на CN7 во время звонка и CN7_CALL_HOLD_MS после него ждём MUSIC=1 от ГУ, потом - как раньше.
-     */
-    private fun cn7CallHold(now: Long): Boolean {
-        if (!huHyundaiCn7) return false
-        val hold = cn7CallActive || (cn7CallEndMs != NEVER && now - cn7CallEndMs < CN7_CALL_HOLD_MS)
-        if (hold && !cn7HoldLogged) {
-            cn7HoldLogged = true
-            log("BRIDGE CN7: плеер играет, но звонок ${if (cn7CallActive) "идёт" else "закончен ${ago(cn7CallEndMs)}"}: жду MUSIC=1 от ГУ, MEDIA INIT не шлю", true)
-        }
-        if (!hold && cn7CallEndMs != NEVER) {
-            log("BRIDGE CN7: MUSIC=1 от ГУ за $CN7_CALL_HOLD_MS мс после звонка не пришёл, MEDIA пересылаю сам", true)
-            cn7CallEndMs = NEVER
-        }
-        return hold
-    }
-
-    /** BT_HFP_INDICATION от ГУ (схемы нет): f1 1 входящий, 2 исходящий, 3 разговор, 4 звонок закончен (логи h1049). */
-    @Synchronized
-    fun onHuBtHfpIndication(state: Int?) {
-        if (!huHyundaiCn7) return
-        if (state == 4) {
-            if (cn7CallActive) {
-                cn7CallActive = false
-                cn7CallEndMs = clockMs()
-                cn7HoldLogged = false
-                log("BRIDGE CN7: HFP звонок закончен, $CN7_CALL_HOLD_MS мс жду MUSIC=1 от ГУ", true)
-            }
-        } else if (state in 1..3 && !cn7CallActive) {
-            cn7CallActive = true
-            cn7CallEndMs = NEVER
-            cn7HoldLogged = false
-            log("BRIDGE CN7: HFP звонок (f1=$state), MEDIA после него только по MUSIC=1 от ГУ", true)
-        }
     }
 
     private fun sendPauseKey(p: AaPeer) {
@@ -1082,7 +773,6 @@ class AaBridgeCore(
     @Synchronized
     fun onCarlifePause() {
         carlifePaused = true
-        if (desktopSurfaceEnabled) outputEnabled = false
         if (exitPending) {
             // ГУ ушёл с CarLife после нашего GO_TO_DESKTOP: говорим AA, что проекции нет (NATIVE), возврат - через START
             exitPending = false
@@ -1297,14 +987,7 @@ class AaBridgeCore(
         stopTranscoderAsync()
         active = Source.PLACEHOLDER
         link = NoLink
-        if (desktopInputEnabled) {
-            touchDecimator.reset()
-            touchPacer.reset()
-            volumeSwipe.reset()
-            railSwipe.reset()
-        }
         synchronized(touchLock) {
-            if (desktopInputEnabled && fingers.isNotEmpty()) peer?.let { sendFingers(it, 3, 0, "CANCEL") }
             fingers.clear()
         }
         log("BRIDGE CarLife закрыт (AA ${if (aaVideoSeen) "жива" else "без видео"}, держим)", true)
@@ -1331,20 +1014,6 @@ class AaBridgeCore(
      * [VideoMode.mapTouch] (без margin-ов 1:1). Один палец уходит в AA так же, как до мультитача (id 0, action_index 0).
      */
     fun onCarlifeTouch(action: Int, x: Int, y: Int, px: Int = 0, py: Int = 0) {
-        lastTouchMs = clockMs()
-        if (desktopInputEnabled) {
-            val g = videoMode
-            if (volumeSwipe.onTouch(action, x, y, px, py, g.outW, g.outH, volumeSwipeEnabled)) return
-            val hidden = railHiddenProvider()
-            if (railSwipe.onTouch(action, x, y, px, py, g.outW, g.outH, hidden != null, hidden == true)) return
-        }
-        if (desktopInputEnabled && action and 0xFF == 3) {
-            // Discard delayed MOVE events instead of replaying them into an already cancelled gesture.
-            touchDecimator.reset()
-            touchPacer.reset()
-            dispatchTouch(action, x, y, px, py)
-            return
-        }
         val every = touchDecimationProvider().every
         if (every != touchDecimationLogged) {
             touchDecimationLogged = every
@@ -1444,7 +1113,7 @@ class AaBridgeCore(
         val act = action and 0xFF
         val idx = action ushr 8
         if (act == AapMessages.TOUCH_DOWN || act == AapMessages.TOUCH_POINTER_DOWN) lastUserInputMs = clockMs()
-        val name = if (desktopInputEnabled && act == 3) "CANCEL" else TOUCH_NAMES[act]
+        val name = TOUCH_NAMES[act]
         if (name == null) {
             log("BRIDGE тач action=$action x=$x y=$y не передаю (нет аналога в AA)", false)
             return@synchronized
@@ -1566,7 +1235,6 @@ class AaBridgeCore(
     /** TOUCH_CAR_HARD_KEY_CODE ГУ (кнопки руля) -> AA: нажатие Android KeyEvent по [HARD_KEY_TO_ANDROID]. */
     fun onCarlifeHardKey(code: Int) {
         lastUserInputMs = clockMs()
-        lastTouchMs = lastUserInputMs
         HARD_KEY_TO_ROTARY[code]?.let { delta ->
             val p = peer
             if (p == null) {
@@ -1579,7 +1247,7 @@ class AaBridgeCore(
         }
         val call = if (huVwCns2Delphi) currentCall() else PhoneCall.IDLE
         if (code == HARD_KEY_MEDIA_STOP) muteMediaOnCall("ГУ прислало keycode=$code")
-        val android = if (mapHomeKey && code == 0x01) 3 else delphiKey(code, call) ?: HARD_KEY_TO_ANDROID[code]
+        val android = delphiKey(code, call) ?: HARD_KEY_TO_ANDROID[code]
         if (call == PhoneCall.ACTIVE && code == HARD_KEY_SEEK_SUB) {
             log("BRIDGE руль keycode=$code: идёт звонок, назад не шлю", true)
             return
@@ -1588,7 +1256,6 @@ class AaBridgeCore(
             log("BRIDGE руль keycode=$code: нет аналога в AA, игнор", true)
             return
         }
-        if (android == KEYCODE_SEARCH && toPhoneAssistant("руль keycode=$code")) return
         val p = peer
         if (p == null) {
             log("BRIDGE руль keycode=$code проигнорирован: AA не подключён", true)
@@ -1627,37 +1294,9 @@ class AaBridgeCore(
         return dup
     }
 
-    /**
-     * Режим рабочего стола: кнопку голоса получает помощник телефона, а не AA. Там AA теневая, без экрана и
-     * микрофона (только стрелки навигации), и KEYCODE_SEARCH в неё ничего не открывает (поездка 04.11, Vezel).
-     * В режиме Android Auto null.
-     */
-    @Volatile var phoneAssistant: (() -> Unit)? = null
-
-    /** true, если кнопку голоса забрал помощник телефона (или это дребезг); false - пусть идёт в AA. */
-    private fun toPhoneAssistant(what: String): Boolean {
-        val launch = phoneAssistant ?: return false
-        if (voiceKeyBounce(what)) return true
-        log("BRIDGE $what -> помощник телефона", true)
-        launch()
-        return true
-    }
-
-    /**
-     * Рабочий стол: панель Алисы открыта/закрыта -> MODULE_STATUS VR=1/0, как Baidu MD (prepareShowVr/prepareCloseVr).
-     * Без него Vezel через несколько секунд после кнопки голоса пишет, что голосовую сессию не активировать (поездка 05.11).
-     */
-    @Synchronized
-    fun desktopVoiceStatus(on: Boolean) {
-        desktopVoiceOn = on
-        val s = if (on) 1 else 0
-        if (link.sendModuleStatus(CarlifeAudio.MODULE_VR, s)) log("BRIDGE CarLife MODULE_STATUS VR=$s (панель Алисы)", true)
-    }
-
     /** MODULE_CONTROL VR=1 от ГУ (кнопка голоса) -> AA KEYCODE_SEARCH: AA открывает ассистента и сам просит микрофон. */
     fun onCarlifeVoiceKey() {
         lastUserInputMs = clockMs()
-        if (toPhoneAssistant("кнопка голоса (MODULE_CONTROL VR=1)")) return
         val p = peer
         if (p == null) {
             log("BRIDGE кнопка голоса проигнорирована: AA не подключён", true)
@@ -2039,7 +1678,7 @@ class AaBridgeCore(
         navVr = false
         link.sendAudio(CarlifeAudio.CH_VR, CarlifeAudio.VR_STOP, ByteArray(0))
         log("BRIDGE h1318: подсказка VR STOP" + (why?.let { " ($it)" } ?: ""), true)
-        if (moduleOff && (desktopVoiceOn || voice)) {
+        if (moduleOff && voice) {
             // закроется панель / голосовая сессия - уйдёт их VR=0
             log("BRIDGE h1318: VR=0 после подсказки не шлю: ${if (voice) "голосовая сессия AA" else "панель Алисы открыта"}", true)
         } else if (moduleOff && link.sendModuleStatus(CarlifeAudio.MODULE_VR, 0)) {
@@ -2237,7 +1876,6 @@ class AaBridgeCore(
 
     /** Пускать ли MEDIA_DATA дальше; нет = данные отброшены (голос / ждём INIT после TTS). */
     private fun admitMedia(): Boolean {
-        if (huPausedAa && !callPausedAa) releaseDesktopPauseIfPlaying()
         val why = when {
             voice -> "идёт голосовая сессия"
             huPausedAa -> "ГУ на своём источнике, AA на паузе (хвост буфера)"
@@ -2258,7 +1896,6 @@ class AaBridgeCore(
 
     /** Civic 2021 (h629) со звуком по BT: музыку играет BT-источник ГУ, CarLife-музыку ему не заявляем. */
     internal val hondaBtMusic get() = huHonda20772104 && !audioViaUsb
-
 
     private fun musicStatus(status: Int) {
         link.sendModuleStatus(CarlifeAudio.MODULE_MUSIC, status)
@@ -2412,10 +2049,6 @@ class AaBridgeCore(
     @Synchronized
     override fun onMediaMetadata(m: AaMediaMetadata) = meta.onMediaMetadata(m)
 
-    /** Плеер телефона в режиме рабочего стола (DesktopMediaMeta): трек на приборку, MODULE_STATUS MUSIC и паузу ГУ не трогаем. */
-    @Synchronized
-    fun onDesktopMediaStatus(s: AaMediaStatus) = meta.onMediaStatus(s, notifyPlayer = false)
-
     @Synchronized
     override fun onNavCluster(start: Boolean) = meta.onNavCluster(start)
 
@@ -2431,7 +2064,6 @@ class AaBridgeCore(
     // --- видео AA ---
     @Synchronized
     override fun onCodecConfig(annexB: ByteArray) {
-        if (desktopSurfaceEnabled) return
         aaVideoSeen = true
         aaConfig = AnnexB.normalize(annexB)
         log("BRIDGE AA CODEC_CONFIG ${annexB.size} Б nal=${AnnexB.nalTypes(aaConfig!!)}", true)
@@ -2443,7 +2075,6 @@ class AaBridgeCore(
 
     @Synchronized
     override fun onFrame(annexB: ByteArray, ptsUs: Long) {
-        if (desktopSurfaceEnabled) return
         aaVideoSeen = true
         AaState.frames.incrementAndGet()
         AaState.bytes += annexB.size
@@ -2455,10 +2086,6 @@ class AaBridgeCore(
     }
 
     private fun aaFrame(annexB: ByteArray, ptsUs: Long) {
-        if (desktopInputEnabled && desktopVideoError != null) {
-            drop("desktop video stopped after encoder failure")
-            return
-        }
         // свой IDR: декодер опорных картинок и разбор заголовков видят каждый кадр AA, и до START тоже
         val spliced = if (spliceOn) spliceTrack(AnnexB.normalize(annexB)) else null
         if (!carlifeStarted) {
@@ -2598,7 +2225,6 @@ class AaBridgeCore(
     private fun tickLocked() {
         logStats()
         if (!carlifeStarted) return
-        if (desktopSurfaceEnabled) return // Direct input has no upstream compressed stream to recover.
         val now = clockMs()
         if (spliceOn) spliceTick(now)
         latStats.logIfDue(now)
@@ -3106,11 +2732,6 @@ class AaBridgeCore(
 
     // --- перекодирование ---
     private fun startTranscoder() {
-        if (desktopSurfaceEnabled) {
-            startDesktopSurfaceEncoder()
-            return
-        }
-        if (desktopInputEnabled && desktopVideoError != null) return
         outGotIdr = false
         outputEnabled = false
         var t = transcoder
@@ -3118,10 +2739,6 @@ class AaBridgeCore(
             t = link.createTranscoder(this)
             transcoder = t
             if (t == null) {
-                if (desktopInputEnabled) {
-                    stopDesktopVideo("Не удалось создать энкодер CarLife")
-                    return
-                }
                 log("BRIDGE !!!!!! транскодер не поднялся (MediaCodec), откат на passthrough", true)
                 val g = videoMode
                 if (g is CustomVideoMode) {
@@ -3139,128 +2756,12 @@ class AaBridgeCore(
 
     private fun stopTranscoderAsync() {
         val t = transcoder
-        if (t == null && !desktopSurfaceCreating) return
+        if (t == null) return
         transcoder = null
         encCsd = null
         outGotIdr = false
         outputEnabled = false
-        if (desktopSurfaceEnabled) {
-            val generation = desktopSurfaceGeneration
-            val listener = desktopSurfaceListener
-            desktopSurfaceGeneration = 0L // Invalidate late codec callbacks before publishing a new encoder.
-            desktopSurfaceReady = false
-            desktopSurfaceFirstFrame = false
-            desktopSurfaceCsdVerified = false
-            desktopSurfaceCreating = false
-            if (t != null && generation != 0L) {
-                retiredSurfaceEncoders[generation] = RetiredSurfaceEncoder(t, listener)
-                desktopSurfaceWorker().execute {
-                    try {
-                        listener?.onSurfaceClosing(generation)
-                        synchronized(this) { closedSurfaceProducers.add(generation) }
-                    } catch (e: Exception) {
-                        val confirmed = synchronized(this) { generation in closedSurfaceProducers }
-                        if (!confirmed) synchronized(this) {
-                            stopDesktopVideo("Служба не подтвердила закрытие экрана. Перезапустите Headswap")
-                        }
-                        log("DEX surface close failed: ${e.javaClass.simpleName}; consumer retained until producer death is confirmed", true)
-                    }
-                    disposeRetiredSurfaceEncoder(generation)
-                }
-            }
-        } else Thread({ t?.stop() }, "aa-transcoder-stop").start()
-    }
-
-    /** Called once before START after the previous transport's encoder has been retired. */
-    @Synchronized fun configureDesktopVideo(owner: CarlifeLink, mode: VideoGeometry, density: Int) {
-        check(link === owner && !carlifeStarted && transcoder == null && !desktopSurfaceCreating) { "Desktop video already started or session retired" }
-        require(DesktopVideoGeometry.matchesNative(mode))
-        DesktopGeometryPolicy.requireDensity(density)
-        videoMode = mode
-        densityOverride = density
-    }
-
-    /** Caller holds the core monitor; source work is deferred to the ordered lifecycle worker. */
-    private fun startDesktopSurfaceEncoder() {
-        if (desktopSurfaceStopped || desktopVideoError != null) return
-        if (!DesktopVideoGeometry.matchesNative(videoMode)) {
-            stopDesktopVideo("Экран Headswap должен быть ${DesktopVideoGeometry.outLabel} без кропа и масштаба")
-            return
-        }
-        val listener = desktopSurfaceListener ?: return
-        outGotIdr = false
-        outputEnabled = desktopSurfaceReady && !carlifePaused
-        transcoder?.let { it.requestSyncFrame(); return }
-        if (desktopSurfaceCreating) return
-        val generation = ++desktopSurfaceSequence
-        val sourceLink = link
-        val sourceMode = videoMode
-        val sourceDensity = sourceMode.densityFor(densityOverride)
-        desktopSurfaceGeneration = generation
-        desktopSurfaceCreating = true
-        desktopSurfaceReady = false
-        desktopSurfaceFirstFrame = false
-        desktopSurfaceCsdVerified = false
-        outputEnabled = false
-        encCsd = null
-        desktopSurfaceWorker().execute {
-            val valid = synchronized(this) {
-                val current = !desktopSurfaceStopped && desktopSurfaceGeneration == generation && link === sourceLink &&
-                    desktopVideoError == null && retiredSurfaceEncoders.isEmpty()
-                if (!current && desktopSurfaceGeneration == generation) desktopSurfaceCreating = false
-                current
-            }
-            if (!valid) return@execute
-            // This runs after the previous source and encoder have both closed. Creating
-            // codecs under the core monitor would also block USB while GL initializes.
-            val t = try { sourceLink.createSurfaceEncoder(DesktopEncoderOutput(generation)) } catch (e: Exception) {
-                log("DEX surface encoder creation failed: ${e.javaClass.simpleName}", true)
-                null
-            }
-            val input = runCatching { t?.surfaceInput }.getOrNull()
-            var disposalQueued = false
-            val adopted = synchronized(this) {
-                if (desktopSurfaceStopped || desktopSurfaceGeneration != generation || link !== sourceLink || desktopVideoError != null) false
-                else {
-                    desktopSurfaceCreating = false
-                    transcoder = t
-                    if (input == null) {
-                        disposalQueued = t != null
-                        stopDesktopVideo("Не удалось создать Surface энкодера CarLife")
-                    }
-                    input != null
-                }
-            }
-            if (!adopted) {
-                // A failed/null-input codec already queued by stopDesktopVideo is disposed
-                // there; a codec created after cancellation has never been published.
-                if (!disposalQueued) t?.stop()
-                return@execute
-            }
-            log("DEX video: native ${videoMode.outW}x${videoMode.outH} Surface -> GL -> H.264 CarLife; one encode, generation=$generation", true)
-            try {
-                listener.onSurfaceAvailable(generation, object : SurfaceVideoInput {
-                    override val surface get() = input!!.surface
-                    override val width = sourceMode.outW
-                    override val height = sourceMode.outH
-                    override val density = sourceDensity
-                })
-            } catch (e: Exception) {
-                log("DEX surface source failed: ${e.javaClass.simpleName}", true)
-                desktopSurfaceFailed(generation, "Не удалось подключить экран Headswap к энкодеру CarLife")
-            }
-        }
-    }
-
-    /** A retired codec may emit a final callback while the next USB session is starting. */
-    private inner class DesktopEncoderOutput(private val generation: Long) : TranscodeOutput {
-        private inline fun current(block: () -> Unit) = synchronized(this@AaBridgeCore) {
-            if (generation == desktopSurfaceGeneration && !desktopSurfaceStopped && desktopVideoError == null) block()
-        }
-        override fun onEncoderConfig(csd: ByteArray) = current { this@AaBridgeCore.onEncoderConfig(csd) }
-        override fun onEncoderFrame(data: ByteArray, key: Boolean) = current { this@AaBridgeCore.onEncoderFrame(data, key) }
-        override fun onTranscodeError(msg: String) = current { this@AaBridgeCore.onTranscodeError(msg) }
-        override fun onNeedAaKeyFrame() {} // There is no decoder in direct-surface mode.
+        Thread({ t.stop() }, "aa-transcoder-stop").start()
     }
 
     private fun resetTranscodeForAa() {
@@ -3299,48 +2800,16 @@ class AaBridgeCore(
 
     @Synchronized
     override fun onEncoderConfig(csd: ByteArray) {
-        if (desktopSurfaceEnabled && (desktopSurfaceStopped || desktopVideoError != null)) return
         encCsd = csd
         log("BRIDGE энкодер: SPS+PPS ${csd.size} Б nal=${AnnexB.nalTypes(csd)}", false)
-        if (desktopSurfaceEnabled && !AnnexB.nalTypes(csd).containsAll(listOf(7, 8))) {
-            stopDesktopVideo("Энкодер CarLife не выдал SPS/PPS")
-            return
-        }
-        if (desktopInputEnabled) for (nal in IdrSplicer.nals(csd)) {
-            if (nal[0].toInt() and 0x1f != 7) continue
-            try {
-                val info = SpsCrop.parse(nal)
-                val matches = info.visibleW == videoMode.outW && info.visibleH == videoMode.outH
-                log("DEX geometry stage=carlife-encoder-sps coded=${info.codedW}x${info.codedH} visible=${info.visibleW}x${info.visibleH} " +
-                    "expected=${videoMode.outW}x${videoMode.outH} crop=${info.left},${info.right},${info.top},${info.bottom} matches=$matches", true)
-                if (!matches) {
-                    stopDesktopVideo("Энкодер CarLife выдал ${info.visibleW}×${info.visibleH} вместо ${videoMode.outW}×${videoMode.outH}")
-                    return
-                }
-                if (desktopSurfaceEnabled) desktopSurfaceCsdVerified = true
-            } catch (e: Exception) {
-                log("DEX geometry stage=carlife-encoder-sps unverified=${e.javaClass.simpleName}", true)
-                stopDesktopVideo("Не удалось проверить размер H.264 CarLife")
-                return
-            }
-        }
     }
 
     /** Кадр энкодера -> CarLife. Первое сообщение источника = SPS+PPS+IDR (SPS/PPS склеиваем), P до IDR выбрасываем. */
     @Synchronized
     override fun onEncoderFrame(data: ByteArray, key: Boolean) {
-        if (desktopSurfaceEnabled && (!desktopSurfaceReady || !desktopSurfaceCsdVerified || desktopVideoError != null)) {
-            encDropped++
-            return
-        }
         if (!outputEnabled || !carlifeStarted) {
-            videoHold.drop()
             encDropped++
             return
-        }
-        if (desktopSurfaceEnabled) {
-            lastAaFrameAt = clockMs()
-            aaFrames++
         }
         val types = AnnexB.nalTypes(data)
         val idr = 5 in types
@@ -3364,7 +2833,6 @@ class AaBridgeCore(
             }
         }
         if (!outGotIdr) {
-            videoHold.drop()   // придержанные кадры до потерянного уже не нужны; IDR идёт мимо линии
             if (!idr) {
                 encDropped++
                 return
@@ -3387,58 +2855,16 @@ class AaBridgeCore(
             sent++
             if (active != Source.AA) {
                 active = Source.AA
-                log("BRIDGE источник -> ${if (desktopSurfaceEnabled) "DeX Surface" else "AA"} (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
+                log("BRIDGE источник -> AA (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
                 link.hidePlaceholder()
             } else {
                 log("BRIDGE IDR энкодера -> CarLife ${payload.size} Б nal=${AnnexB.nalTypes(payload)}", true)
             }
-            AaState.status = if (desktopSurfaceEnabled) "мост: DeX -> CarLife (${videoMode.outLabel}, одно кодирование)" else "мост: AA -> CarLife (перекодирование)"
-            if (desktopSurfaceEnabled && !desktopSurfaceFirstFrame) {
-                desktopSurfaceFirstFrame = true
-                val generation = desktopSurfaceGeneration
-                val listener = desktopSurfaceListener
-                desktopSurfaceWorker().execute {
-                    val valid = synchronized(this) {
-                        generation != 0L && generation == desktopSurfaceGeneration && !desktopSurfaceStopped
-                    }
-                    if (valid) listener?.onFirstFrame(generation)
-                }
-            }
+            AaState.status = "мост: AA -> CarLife (перекодирование)"
             if (huVw20082138 || huMobisNx4c || huHonda20772122) link.onEncodedKeyFrame(payload.size)
             return
         }
-        val now = clockMs()
-        val target = VideoHold.target(videoDelayMsProvider(), videoPlayingProvider(), lastTouchMs, now)
-        if (target == 0L && videoHold.delayMs > 0) {
-            // касание или видео кончилось: картинка нужна сейчас. P после выброшенных не декодируется, ждём IDR выше
-            val n = videoHold.drop()
-            log("BRIDGE видео: задержка снята, выброшено придержанных кадров $n", false)
-            if (n > 0) {
-                outGotIdr = false
-                encDropped += n + 1
-                transcoder?.requestSyncFrame()
-                return
-            }
-        } else if (target != videoHold.delayMs) {
-            log("BRIDGE видео: придерживаю на $target мс (на экране играет видео)", false)
-            videoHold.delayMs = target
-        }
-        while (true) {
-            val held = videoHold.due(now) ?: break
-            if (!link.sendVideo(held)) {
-                outGotIdr = false   // линию очистит ветка !outGotIdr на следующем кадре
-                encDropped++
-                requestIdrOnOverflow()
-                return
-            }
-            sent++
-            AaState.bridgeSent = sent
-        }
         val keyHook = idr && (huVw20082138 || huMobisNx4c || huHonda20772122)
-        if (videoHold.hold(data, now)) {
-            if (keyHook) link.onEncodedKeyFrame(data.size)   // потолок битрейта считаем на входе в линию, не на выходе
-            return
-        }
         if (!link.sendVideo(data)) {
             // кадр не принят (очередь CarLife переполнена): дальше P нельзя, до следующего IDR всё выбрасывается выше
             outGotIdr = false
@@ -3502,27 +2928,10 @@ class AaBridgeCore(
 
     @Synchronized
     override fun onTranscodeError(msg: String) {
-        if (desktopInputEnabled) {
-            stopDesktopVideo("Ошибка энкодера CarLife: $msg")
-            return
-        }
         log("BRIDGE !!!!!! ошибка транскодера: $msg. Откат на passthrough", true)
         stopTranscoderAsync()
         gotIdr = false
         waitSince = clockMs()
-    }
-
-    /** Called under the core monitor; block frames before the connector observes the failure. */
-    private fun stopDesktopVideo(message: String) {
-        if (desktopVideoError != null) return
-        desktopVideoError = message
-        outputEnabled = false
-        gotIdr = false
-        stopTranscoderAsync()
-        active = Source.PLACEHOLDER
-        placeholderText = message
-        link.showPlaceholder(placeholderText)
-        log("DEX video stopped: $message; passthrough disabled", true)
     }
 
     /** ГУ просит ключевой кадр (VIDEO_ENCODER_RESET и т.п.). */
@@ -3560,9 +2969,7 @@ class AaBridgeCore(
         val channel = if (ls == null) "" else
             "; канал: ${if (t != null) "энкодер ${t.currentBitrate / 1000} кбит/с, " else ""}слив %.0f КиБ/с, бэклог ${ls.backlogMs} мс, очередь ${ls.queueFrames} кадр/${ls.queueBytes / 1024} КБ, запросов IDR из-за переполнения $idrReq за окно"
                 .format(ls.drainBytesPerSec / 1024)
-        val summary = if (desktopSurfaceEnabled)
-            "BRIDGE видео[Surface, одно кодирование]: выход в CarLife %.1f fps ($target), отброшено энкодер/гейт $encDropped/$dropped".format(fps)
-        else
+        val summary =
             "BRIDGE видео[${if (t != null) "перекодирование" else "passthrough"}]: AA вход %.1f fps, выход в CarLife %.1f fps ($target), отброшено энкодер/гейт $encDropped/$dropped$idle".format(aaFps, fps)
         log(summary + channel + (if (t != null) "; ${t.statsLine()}" else ""), true)
         lastStatsAt = now
@@ -3589,15 +2996,6 @@ class AaBridgeCore(
 
         /** Сколько отвечать MUSIC=1 на пачку MUSIC=1 после нашего play, пока MEDIA INIT ещё не пришёл. */
         const val HU_RESUME_ANSWER_MS = 3_000L
-
-        /** Desktop: после нашей паузы плеер ещё доигрывает хвост - «снова играет» не раньше этого. */
-        const val DESKTOP_RESUME_GUARD_MS = 2_000L
-
-        /** h1049 CN7: после конца HFP-звонка ждём MUSIC=1 от ГУ (сама вернула через 0,8 с), потом MEDIA шлём сами. */
-        const val CN7_CALL_HOLD_MS = 5_000L
-
-        /** Desktop: «играет ли плеер» - binder-вызов, при закрытом MEDIA спрашиваем не чаще раза в секунду. */
-        const val DESKTOP_PLAY_CHECK_MS = 1_000L
 
         /**
          * Mazda CX-5: AA сам запускает музыку через 5-9 с после BT_HFP_CONNECTION. Пока ГУ на своём источнике, такой play

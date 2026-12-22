@@ -14,7 +14,7 @@
 ## Сборка пакета
 
 ```sh
-# стоковые .so лежат в C:\Users\pomidorka\Downloads\smartbox-fw\x\ (сборка ak_202610081659)
+# Каталог оригинальных .so для сборки ak_202610081659 задайте локально.
 python3 patch_libsdauto.py x/libSdAuto.so out/libSdAuto.so
 python3 patch_libsdutils.py x/libSdUtils.so out/libSdUtils.so   # USB всегда peripheral
 python3 patch_sddongle.py x/sdDongle out/sdDongle               # без фейкового AA-клиента (с hs-aaonly7)

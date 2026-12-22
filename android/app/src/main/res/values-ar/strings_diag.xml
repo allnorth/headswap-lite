@@ -39,7 +39,6 @@
     <string name="diag_none_text">لم يُظهر السجل السبب. أرسل السجل إلى المطوّرين — سنراجعه ونضيف تلميحًا.</string>
 
     <string name="diag_old_version">يُستحسن تحديث Headswap: تم إصلاح الكثير بالفعل.</string>
-    <string name="diag_old_update">تحديث</string>
 
     <string name="diag_act_open_aa">فتح Android Auto</string>
     <string name="diag_act_video">إعدادات الفيديو</string>
@@ -51,6 +50,5 @@
     <string name="diag_act_hotspot">نقطة الاتصال</string>
     <string name="diag_act_bluetooth">Bluetooth</string>
     <string name="diag_act_onboarding">إعادة الإعداد</string>
-    <string name="diag_act_update">البحث عن تحديث</string>
     <string name="diag_act_share_log">إرسال السجل</string>
 </resources>

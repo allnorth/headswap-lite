@@ -1,13 +1,7 @@
-"""OCR кадра ГУ встроенным движком Windows (Windows.Media.Ocr): русский и английский, ~10 мс на кадр 1280x720.
-
-rapidocr (модели ch/en) кириллицу не читает («Настройки» -> «HacTpoMK»), поэтому Windows OCR.
-Нужны пакеты pywinrt: pip install winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging
-winrt-Windows.Storage.Streams winrt-Windows.Foundation winrt-Windows.Foundation.Collections winrt-Windows.Globalization
-и язык распознавания ru в Windows (Параметры > Язык; проверка: OcrEngine.AvailableRecognizerLanguages).
-"""
+"""Local frame recognition with Tesseract TSV output."""
 from __future__ import annotations
 
-import asyncio
+import subprocess
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -150,77 +144,53 @@ def _inside(a: Rect, b: Rect) -> bool:
     return a[0] >= b[0] and a[1] >= b[1] and a[0] + a[2] <= b[0] + b[2] and a[1] + a[3] <= b[1] + b[3]
 
 
-# язык приложения -> языки OCR Windows по порядку предпочтения (французский читает и английский движок, без акцентов)
-OCR_LANGS = {"ru": ("ru",), "en": ("en-US", "en"), "fr": ("fr-FR", "fr", "en-US"), "ar": ("ar-SA", "ar"),
-             "zh-CN": ("zh-Hans-CN", "zh-Hans", "zh-CN")}
-# пакеты OCR: Add-WindowsCapability -Online -Name <имя> (PowerShell от администратора)
-OCR_CAPS = {"fr": "Language.OCR~~~fr-FR~0.0.1.0", "ar": "Language.OCR~~~ar-SA~0.0.1.0",
-            "zh-CN": "Language.OCR~~~zh-CN~0.0.1.0", "en": "Language.OCR~~~en-US~0.0.1.0",
-            "ru": "Language.OCR~~~ru-RU~0.0.1.0"}
+OCR_LANGS = {"ru": "rus", "en": "eng", "fr": "fra", "ar": "ara", "zh-CN": "chi_sim"}
 
 
-def available_ocr() -> list[str]:
-    from winrt.windows.media.ocr import OcrEngine
-    return [lang.language_tag for lang in OcrEngine.available_recognizer_languages]
-
-
-class WinOcr:
+class TesseractOcr:
     def __init__(self, lang: str = "ru", upscale: float = 1.5):
+        self.lang = OCR_LANGS[lang]
         self.upscale = upscale
-        from winrt.windows.globalization import Language
-        from winrt.windows.media.ocr import OcrEngine
-        self.engine = None
-        for tag in OCR_LANGS.get(lang, (lang,)):
-            self.engine = OcrEngine.try_create_from_language(Language(tag))
-            if self.engine is not None:
-                break
-        if self.engine is None:
-            cap = OCR_CAPS.get(lang, f"Language.OCR~~~{lang}~0.0.1.0")
-            raise RuntimeError(f"Windows OCR: нет языка {lang!r} (есть {available_ocr()}); поставить в PowerShell "
-                               f"от администратора: Add-WindowsCapability -Online -Name \"{cap}\"")
-        self.lang = self.engine.recognizer_language.language_tag
-        # движок не своего языка (французский английским) путает буквы с акцентами: «Système» -> «Systöme»
-        self.native = self.lang.split("-")[0].lower() == lang.split("-")[0].lower()
-        self.max_dim = int(OcrEngine.max_image_dimension)
+        try:
+            available = subprocess.run(["tesseract", "--list-langs"], check=True, timeout=10,
+                                       capture_output=True, text=True).stdout.splitlines()
+        except FileNotFoundError as e:
+            raise RuntimeError("Install tesseract-ocr before running the stand") from e
+        if self.lang not in available:
+            raise RuntimeError(f"Missing Tesseract language data: {self.lang}")
 
     def read(self, rgb: np.ndarray, region: Rect | None = None) -> list[Word]:
-        """Слова на кадре (H, W, 3) RGB; region - искать только в этой рамке, координаты всё равно кадровые."""
-        ox = oy = 0
-        if region:
-            x, y, w, h = region
-            rgb = rgb[y:y + h, x:x + w]
-            ox, oy = x, y
-        h, w = rgb.shape[:2]
-        # Увеличение: на 1280x720 арабский и китайский движки теряют отдельные короткие слова («النظام», «主题»),
-        # при x1,5 находят все; кадр не больше max_image_dimension.
-        scale = min(self.upscale, self.max_dim / max(w, h))
-        if abs(scale - 1.0) > 1e-3:
-            import cv2
-            rgb = cv2.resize(rgb, (int(w * scale), int(h * scale)),
-                             interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
-            h, w = rgb.shape[:2]
-        bgra = np.empty((h, w, 4), np.uint8)
-        bgra[:, :, 0] = rgb[:, :, 2]
-        bgra[:, :, 1] = rgb[:, :, 1]
-        bgra[:, :, 2] = rgb[:, :, 0]
-        bgra[:, :, 3] = 255
-        result = asyncio.run(self._recognize(bgra.tobytes(), w, h))
-        words: list[Word] = []
-        for li, line in enumerate(result.lines):
-            for wd in line.words:
-                r = wd.bounding_rect
-                words.append(Word(wd.text, (ox + int(r.x / scale), oy + int(r.y / scale),
-                                            int(r.width / scale) + 1, int(r.height / scale) + 1), li))
+        """Run OCR in memory and map word boxes back to the full frame."""
+        import cv2
+        height, width = rgb.shape[:2]
+        x, y, w, h = region if region is not None else (0, 0, width, height)
+        left, top = max(x, 0), max(y, 0)
+        right, bottom = min(x + w, width), min(y + h, height)
+        if right <= left or bottom <= top:
+            return []
+        gray = cv2.cvtColor(rgb[top:bottom, left:right], cv2.COLOR_RGB2GRAY)
+        scale = min(self.upscale, 4096 / max(gray.shape))
+        size = tuple(max(1, round(n * scale)) for n in gray.shape[::-1])
+        scaled = cv2.resize(gray, size, interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
+        ok, png = cv2.imencode(".png", scaled)
+        if not ok:
+            raise RuntimeError("Could not encode OCR frame")
+        result = subprocess.run(["tesseract", "stdin", "stdout", "-l", self.lang, "--psm", "11", "tsv"],
+                                input=png.tobytes(), capture_output=True, timeout=20)
+        if result.returncode:
+            raise RuntimeError(result.stderr.decode(errors="replace").strip())
+        sx, sy = gray.shape[1] / size[0], gray.shape[0] / size[1]
+        words = []
+        lines = {}
+        for row in result.stdout.decode().splitlines()[1:]:
+            cols = row.split("\t", 11)
+            if len(cols) != 12 or cols[0] != "5" or not cols[11].strip():
+                continue
+            line = lines.setdefault(tuple(cols[1:5]), len(lines))
+            x, y, w, h = map(int, cols[6:10])
+            rect = (left + round(x * sx), top + round(y * sy), max(1, round(w * sx)), max(1, round(h * sy)))
+            words.append(Word(cols[11], rect, line))
         return words
-
-    async def _recognize(self, data: bytes, w: int, h: int):
-        from winrt.windows.graphics.imaging import BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap
-        from winrt.windows.storage.streams import DataWriter
-        dw = DataWriter()
-        dw.write_bytes(data)
-        bmp = SoftwareBitmap.create_copy_from_buffer(dw.detach_buffer(), BitmapPixelFormat.BGRA8, w, h,
-                                                     BitmapAlphaMode.PREMULTIPLIED)
-        return await self.engine.recognize_async(bmp)
 
 
 def lines_text(words: list[Word]) -> list[str]:

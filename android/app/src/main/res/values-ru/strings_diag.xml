@@ -37,7 +37,6 @@
     <string name="diag_none_text">По логу причину определить не удалось. Отправьте лог разработчикам — разберёмся и добавим подсказку.</string>
 
     <string name="diag_old_version">Стоит обновить Headswap: многое уже исправлено.</string>
-    <string name="diag_old_update">Обновить</string>
 
     <string name="diag_act_open_aa">Открыть Android Auto</string>
     <string name="diag_act_video">Настройки видео</string>
@@ -49,6 +48,5 @@
     <string name="diag_act_hotspot">Точка доступа</string>
     <string name="diag_act_bluetooth">Bluetooth</string>
     <string name="diag_act_onboarding">Пройти настройку заново</string>
-    <string name="diag_act_update">Проверить обновление</string>
     <string name="diag_act_share_log">Отправить лог</string>
 </resources>

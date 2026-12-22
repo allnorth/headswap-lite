@@ -9,12 +9,17 @@ class SettingsDumpTest {
             "car_wifi" to mapOf("ssid" to "VW BT 5091", "pass" to "12345678"),
             "aa" to mapOf("videoMode" to "WIDE_976", "transcode" to true, "apps" to setOf("b", "a")),
             "empty" to emptyMap<String, Any>(),
-            "headswap_activation" to mapOf("token" to ""),
+            "network" to mapOf("token" to ""),
+            "headswap_activation" to mapOf("old" to "removed"),
+            "headswap_phone_activation" to mapOf("old" to "removed"),
+            "headswap_launcher" to mapOf("old" to "removed"),
+            "headswap_dex" to mapOf("old" to "removed"),
+            "update" to mapOf("old" to "removed"),
         ))
         assertEquals(listOf(
             "НАСТРОЙКИ aa: apps=[a|b], transcode=true, videoMode=WIDE_976",
             "НАСТРОЙКИ car_wifi: pass=(задан), ssid=(задан)",
-            "НАСТРОЙКИ headswap_activation: token=(пусто)",
+            "НАСТРОЙКИ network: token=(пусто)",
         ), lines)
     }
 

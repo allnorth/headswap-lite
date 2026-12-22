@@ -2,10 +2,9 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release key lives outside the project: %USERPROFILE%\.android-keys\headswap-release.properties
+// Release key lives outside the project in ~/.android-keys/headswap-release.properties
 val releaseProps = Properties().apply {
     val f = file("${System.getProperty("user.home")}/.android-keys/headswap-release.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -19,16 +18,14 @@ android {
         applicationId = "com.yegorkapomidorka.headswap"
         minSdk = 29
         targetSdk = 37
-        versionCode = 86
-        versionName = "4.4.2"
+        versionCode = 87
+        versionName = "1.0.0"
         // «По воздуху» (беспровод): с 2.0.0 включён во всех сборках; выключить для проверки: gradlew assembleRelease -Pwlbeta=false
         buildConfigField("boolean", "WIRELESS_BETA", (project.findProperty("wlbeta") != "false").toString())
     }
 
     buildFeatures {
         buildConfig = true
-        aidl = true
-        compose = true
     }
 
     signingConfigs {
@@ -60,7 +57,7 @@ android {
     }
 
     sourceSets {
-        // debug-транспорт для эмулятора ГУ (DebugTransport); манифест свой: exported BridgeService как в debug и без <permission> TEMPLATE_RENDERER
+        // debug-транспорт для эмулятора ГУ (DebugTransport); манифест свой: exported BridgeService как в debug
         getByName("smoke") {
             kotlin.srcDir("src/debug/java")
         }
@@ -71,10 +68,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    packaging {
-        // Bouncy Castle из Kadb кладёт одинаковые уведомления в несколько модулей; сохраняем их, а не падаем на дубликатах.
-        resources.merges += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md")
-    }
 
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -111,18 +104,6 @@ androidComponents {
 
 dependencies {
     implementation("androidx.annotation:annotation:1.8.1")
-    // активация Headswap Desktop с самого телефона: пейринг и подключение к своему adbd по беспроводной отладке
-    implementation("com.flyfishxu:kadb:2.1.5")
-    // Kadb.pair - suspend; зовём из рабочего потока через runBlocking
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-    // лаунчер Headswap Desktop: без material3 и иконок, свой дизайн на foundation
-    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.runtime:runtime")
-    implementation("androidx.activity:activity-compose:1.11.0")
-    // свой хост Car App Library для навигаторов рабочего стола (AIDL ICarApp/ICarHost, модели Trip/Template), см. carapp/
-    implementation("androidx.car.app:app:1.7.0")
     testImplementation("junit:junit:4.13.2")
     // В unit-тестах android.jar — заглушки (isReturnDefaultValues), настоящий org.json нужен LogDiag
     testImplementation("org.json:json:20240303")
@@ -160,7 +141,6 @@ val syncAaCerts = tasks.register("syncAaCerts") {
         }
         val left = missing()
         if (left.isNotEmpty()) {
-            // по-английски: консоль Windows в cp1251/cp866 превращает кириллицу в кашу
             val msg = "AA head unit certs missing in $dst: ${left.joinToString()}. " +
                 "Put them there or point HEADSWAP_AA_CERTS / -Pheadswap.aaCertsDir to a directory with them"
             if (release) throw GradleException(msg) else logger.warn("syncAaCerts: $msg")

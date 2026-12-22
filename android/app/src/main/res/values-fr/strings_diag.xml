@@ -36,7 +36,6 @@
     <string name="diag_none_text">Le journal n\'a pas révélé la cause. Envoyez-le aux développeurs : nous allons l\'examiner et ajouter une astuce.</string>
 
     <string name="diag_old_version">Mettez Headswap à jour : beaucoup de choses ont déjà été corrigées.</string>
-    <string name="diag_old_update">Mettre à jour</string>
 
     <string name="diag_act_open_aa">Ouvrir Android Auto</string>
     <string name="diag_act_video">Réglages vidéo</string>
@@ -48,6 +47,5 @@
     <string name="diag_act_hotspot">Point d\'accès</string>
     <string name="diag_act_bluetooth">Bluetooth</string>
     <string name="diag_act_onboarding">Relancer la configuration</string>
-    <string name="diag_act_update">Rechercher une mise à jour</string>
     <string name="diag_act_share_log">Envoyer le journal</string>
 </resources>

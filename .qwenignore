@@ -1,0 +1,18 @@
+# Keep generated and local data out of Qwen Code file discovery.
+.local/
+.venv-headswap/
+**/node_modules/
+**/.gradle/
+**/.kotlin/
+**/build/
+**/__pycache__/
+pc-headunit/out/
+pc-headunit/certs/
+android/app/src/main/assets/aa/
+**/*.apk
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+**/.env*
+**/local.properties
